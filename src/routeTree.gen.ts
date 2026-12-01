@@ -13,8 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as ExploreRouteImport } from './routes/explore'
-import { Route as FeedRouteImport } from './routes/feed'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SystemsRouteImport } from './routes/systems'
@@ -46,16 +44,6 @@ const CreateRoute = CreateRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FeedRoute = FeedRouteImport.update({
-  id: '/feed',
-  path: '/feed',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -124,8 +112,6 @@ export interface FileRoutesByFullPath {
   '/activity': typeof ActivityRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
-  '/feed': typeof FeedRoute
-  '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
   '/systems': typeof SystemsRoute
@@ -144,8 +130,6 @@ export interface FileRoutesByTo {
   '/activity': typeof ActivityRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
-  '/feed': typeof FeedRoute
-  '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
   '/systems': typeof SystemsRoute
@@ -165,8 +149,6 @@ export interface FileRoutesById {
   '/activity': typeof ActivityRoute
   '/create': typeof CreateRoute
   '/explore': typeof ExploreRoute
-  '/feed': typeof FeedRoute
-  '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/settings': typeof SettingsRoute
   '/systems': typeof SystemsRoute
@@ -187,8 +169,6 @@ export interface FileRouteTypes {
     | '/activity'
     | '/create'
     | '/explore'
-    | '/feed'
-    | '/login'
     | '/profile'
     | '/settings'
     | '/systems'
@@ -207,8 +187,6 @@ export interface FileRouteTypes {
     | '/activity'
     | '/create'
     | '/explore'
-    | '/feed'
-    | '/login'
     | '/profile'
     | '/settings'
     | '/systems'
@@ -227,8 +205,6 @@ export interface FileRouteTypes {
     | '/activity'
     | '/create'
     | '/explore'
-    | '/feed'
-    | '/login'
     | '/profile'
     | '/settings'
     | '/systems'
@@ -248,8 +224,6 @@ export interface RootRouteChildren {
   ActivityRoute: typeof ActivityRoute
   CreateRoute: typeof CreateRoute
   ExploreRoute: typeof ExploreRoute
-  FeedRoute: typeof FeedRoute
-  LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   SettingsRoute: typeof SettingsRoute
   SystemsRoute: typeof SystemsRoute
@@ -292,20 +266,6 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/feed': {
-      id: '/feed'
-      path: '/feed'
-      fullPath: '/feed'
-      preLoaderRoute: typeof FeedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -400,8 +360,6 @@ const rootRouteChildren: RootRouteChildren = {
   ActivityRoute: ActivityRoute,
   CreateRoute: CreateRoute,
   ExploreRoute: ExploreRoute,
-  FeedRoute: FeedRoute,
-  LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   SettingsRoute: SettingsRoute,
   SystemsRoute: SystemsRoute,
