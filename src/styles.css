@@ -191,3 +191,11 @@ body {
   font-family: var(--font-bn);
   background: #000;
 }
+
+/* Google-mandated dark sign-in button palette. */
+.google-signin-button {
+  border: 1px solid #8e918f;
+  background-color: #131314;
+  color: #e3e3e3;
+  font-family: var(--font-bn);
+}

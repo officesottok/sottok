@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { SotTokLogo } from "@/components/SotTokLogo";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/login")({
@@ -14,6 +15,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Gmail দিয়ে সাইন ইন করুন অথবা নতুন SOT TOK আইডি তৈরি করুন।" },
       { property: "og:title", content: "সাইন ইন — SOT TOK" },
       { property: "og:description", content: "Gmail দিয়ে সাইন ইন করুন অথবা নতুন SOT TOK আইডি তৈরি করুন।" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LoginPage,
@@ -34,16 +37,23 @@ function LoginPage() {
 
   const signInGoogle = async () => {
     setGoogleLoading(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
-    });
-    if (result.error) {
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+        extraParams: { prompt: "select_account" },
+      });
+      if (result.error) {
+        setGoogleLoading(false);
+        toast.error("Gmail দিয়ে সাইন ইন করা যায়নি। আবার চেষ্টা করুন।");
+        return;
+      }
+      if (result.redirected) return;
       setGoogleLoading(false);
-      toast.error("সাইন ইন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
-      return;
+      navigate({ to: "/feed" });
+    } catch {
+      setGoogleLoading(false);
+      toast.error("Gmail দিয়ে সাইন ইন করা যায়নি। আবার চেষ্টা করুন।");
     }
-    if (result.redirected) return;
-    navigate({ to: "/feed" });
   };
 
   const createId = async (e: React.FormEvent) => {
@@ -115,20 +125,26 @@ function LoginPage() {
         </span>
       </div>
 
-      <button
+      <Button
+        type="button"
         onClick={signInGoogle}
         disabled={googleLoading}
-        className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl bg-brand py-3.5 text-[15px] font-semibold text-white disabled:opacity-70"
+        variant="outline"
+        className="google-signin-button mt-6 h-12 w-full gap-2.5 rounded-xl px-3 text-sm font-medium disabled:opacity-70"
       >
-        {googleLoading ? (
-          <Loader2 className="h-5 w-5 animate-spin" />
-        ) : (
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-sm font-bold text-brand">
-            G
-          </span>
+        {googleLoading ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : (
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+          </svg>
         )}
-        Gmail দিয়ে চালিয়ে যান
-      </button>
+        Google দিয়ে চালিয়ে যান
+      </Button>
+      <p className="mt-2 text-center text-[11px] leading-relaxed text-white/55">
+        ফোনে থাকা Gmail অ্যাকাউন্ট বেছে নিন—প্রথমবারেই SOT TOK অ্যাকাউন্ট তৈরি হবে।
+      </p>
 
       <div className="my-6 flex items-center gap-3">
         <div className="h-px flex-1 bg-white/15" />

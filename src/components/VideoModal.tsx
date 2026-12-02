@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, Gift, Heart, MessageCircle, X } from "lucide-react";
+import { Download, Gift as GiftIcon, Heart, MessageCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { CommentsSheet } from "@/components/CommentsSheet";
 import { GiftAnimation } from "@/components/GiftAnimation";
@@ -68,7 +68,7 @@ export function VideoModal({ video, onClose }: { video: ModalVideo; onClose: () 
           <span className="text-[11px] text-white">{formatCompact(comments)}</span>
         </button>
         <button onClick={() => setShowGift(true)} className="flex flex-col items-center gap-1" aria-label="গিফট পাঠান">
-          <Gift className="h-8 w-8 text-pink" />
+          <GiftIcon className="h-8 w-8 text-pink" />
           <span className="text-[11px] text-white">Gift</span>
         </button>
         <button

@@ -14,6 +14,8 @@ export const Route = createFileRoute("/systems")({
       { name: "description", content: "SOT TOK অ্যাপের সব সিস্টেম এক জায়গায় — প্রোফাইল, লাইক, ইনবক্স, ওয়ালেট ও আরও অনেক কিছু।" },
       { property: "og:title", content: "সমস্ত সিস্টেম — SOT TOK" },
       { property: "og:description", content: "SOT TOK অ্যাপের সব সিস্টেম এক জায়গায়।" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SystemsPage,
@@ -22,7 +24,7 @@ export const Route = createFileRoute("/systems")({
 type Card = {
   label: string;
   Icon: typeof Heart;
-  to?: "/profile" | "/explore" | "/activity" | "/chat" | "/settings";
+  to?: "/profile" | "/explore" | "/activity" | "/chat" | "/settings" | "/feed";
   soon?: boolean;
 };
 

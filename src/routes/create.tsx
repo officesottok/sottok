@@ -25,6 +25,8 @@ export const Route = createFileRoute("/create")({
       { name: "description", content: "ক্যামেরা দিয়ে ১৫ বা ৩০ সেকেন্ডের ভিডিও রেকর্ড করে SOT TOK-এ পোস্ট করুন।" },
       { property: "og:title", content: "নতুন ভিডিও — SOT TOK" },
       { property: "og:description", content: "ক্যামেরা দিয়ে ১৫ বা ৩০ সেকেন্ডের ভিডিও রেকর্ড করে পোস্ট করুন।" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CreatePage,

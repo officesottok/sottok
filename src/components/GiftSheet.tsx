@@ -20,7 +20,7 @@ export function GiftSheet({
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [selected, setSelected] = useState<Gift>(GIFTS[0]);
+  const [selected, setSelected] = useState<Gift | null>(() => GIFTS[0] ?? null);
   const [sending, setSending] = useState(false);
 
   const { data: coins = 0 } = useQuery({
@@ -41,6 +41,10 @@ export function GiftSheet({
     }
     if (videoId.startsWith("demo-")) {
       toast.error("ডেমো ভিডিওতে গিফট পাঠানো যাবে না");
+      return;
+    }
+    if (!selected) {
+      toast.error("এখন কোনো গিফট পাওয়া যাচ্ছে না");
       return;
     }
     if (coins < selected.price) {
@@ -67,7 +71,7 @@ export function GiftSheet({
 
       <div className="grid grid-cols-4 gap-px overflow-y-auto bg-white/5 px-3 py-4">
         {GIFTS.map((g) => {
-          const active = selected.key === g.key;
+          const active = selected?.key === g.key;
           const afford = coins >= g.price;
           return (
             <button
@@ -96,7 +100,7 @@ export function GiftSheet({
           disabled={sending}
           className="flex flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink to-flame py-2.5 text-[14px] font-bold text-white disabled:opacity-60"
         >
-          <Gift className="h-4 w-4" /> {sending ? "পাঠানো হচ্ছে…" : "Send"}
+          <GiftIcon className="h-4 w-4" /> {sending ? "পাঠানো হচ্ছে…" : "Send"}
         </button>
       </div>
     </div>
