@@ -1,46 +1,58 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Outlet, Link, createRootRouteWithContext, useRouter, HeadContent, Scripts, type ErrorComponentProps } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
-import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AuthProvider } from "@/lib/auth";
-import { Toaster } from "@/components/ui/sonner";
-import { NotificationListener } from "@/components/NotificationListener";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import splash from "@/assets/mahalaya-splash.jpg.asset.json";
 
-function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center"><h1 className="text-7xl font-bold">404</h1><p className="mt-2 text-sm text-muted-foreground">Page not found</p><Link to="/" className="mt-6 inline-flex rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">Go home</Link></div>
-    </div>
-  );
-}
-function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
-  useEffect(() => { reportLovableError(error, { boundary: "tanstack_root_error_component" }); }, [error]);
-  return (
-    <div className="flex min-h-screen items-center justify-center px-4"><div className="text-center"><h1 className="text-xl font-semibold">This page didn't load</h1><button onClick={() => { router.invalidate(); reset(); }} className="mt-6 rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">Try again</button></div></div>
-  );
-}
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createFileRoute("/")({
   head: () => ({
-    meta: [{ charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1" }, { title: "SOT TOK" }, { name: "description", content: "SOT TOK — ভারতের নাম্বার ওয়ান শর্ট ভিডিও অ্যাপ।" }],
-    links: [{ rel: "stylesheet", href: appCss }, { rel: "manifest", href: "/manifest.json" }, { rel: "icon", href: "/favicon.png", type: "image/png" }],
+    meta: [
+      { title: "SOT TOK — নিজের পরিচয় নিজেই তৈরি করো" },
+      {
+        name: "description",
+        content: "SOT TOK — ভারতের নাম্বার ওয়ান শর্ট ভিডিও অ্যাপ। ভিডিও বানাও, শেয়ার করো, নিজের পরিচয় তৈরি করো।",
+      },
+      { property: "og:title", content: "SOT TOK — নিজের পরিচয় নিজেই তৈরি করো" },
+      { property: "og:description", content: "ভারতের নাম্বার ওয়ান শর্ট ভিডিও অ্যাপ — রেকর্ড করো, শেয়ার করো, ট্রেন্ড করো।" },
+    ],
   }),
-  shellComponent: RootShell, component: RootComponent, notFoundComponent: NotFoundComponent, errorComponent: ErrorComponent,
+  component: Splash,
 });
-function RootShell({ children }: { children: ReactNode }) {
-  return (<html lang="en"><head><HeadContent /></head><body>{children}<Scripts /></body></html>);
-}
-function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+
+const DURATION = 5000;
+
+function Splash() {
+  const navigate = useNavigate();
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const start = Date.now();
+    const id = window.setInterval(() => {
+      setProgress(Math.min(100, ((Date.now() - start) / DURATION) * 100));
+    }, 50);
+    const timeout = window.setTimeout(() => navigate({ to: "/feed" }), DURATION + 50);
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(timeout);
+    };
+  }, [navigate]);
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <Outlet />
-        <Toaster position="top-center" richColors />
-        <NotificationListener />
-      </AuthProvider>
-    </QueryClientProvider>
+    <div className="relative flex min-h-screen w-full items-center justify-center bg-black">
+      <img
+        src={splash.url}
+        alt="শুভ মহালয়া — SOT TOK শর্ট ভিডিও অ্যাপ"
+        className="absolute inset-0 h-full w-full object-cover blur-2xl opacity-60"
+        aria-hidden
+      />
+      <img
+        src={splash.url}
+        alt="শুভ মহালয়া — SOT TOK শর্ট ভিডিও অ্যাপ"
+        className="relative z-10 w-full max-w-[420px] object-contain"
+      />
+      <div className="absolute bottom-12 z-10 w-full max-w-[420px] px-10">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+          <div className="h-full rounded-full bg-gold transition-[width] duration-100 ease-linear" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+    </div>
   );
 }

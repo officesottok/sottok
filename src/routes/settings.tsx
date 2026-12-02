@@ -60,16 +60,11 @@ function SettingsPage() {
   const [notif, setNotif] = useState(true);
   const [autoplay, setAutoplay] = useState(true);
   const [dataSaver, setDataSaver] = useState(false);
-  const [mobile, setMobile] = useState("");
-  const [linkedMobile, setLinkedMobile] = useState("");
 
   useEffect(() => {
     setNotif(localStorage.getItem("sottok-notif") !== "off");
     setAutoplay(localStorage.getItem("sottok-autoplay") !== "off");
     setDataSaver(localStorage.getItem("sottok-datasaver") === "on");
-    const saved = localStorage.getItem("sottok-linked-mobile") || "";
-    setLinkedMobile(saved);
-    setMobile(saved);
   }, []);
 
   const { data: profile, refetch } = useQuery({
@@ -81,30 +76,15 @@ function SettingsPage() {
     },
   });
 
-  // === জোড়া ফর্ম: মোবাইল লিঙ্ক ===
-  const linkMobile = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const m = mobile.trim();
-    if (m.length !== 10) { toast.error("সঠিক ১০ সংখ্যার মোবাইল নম্বর দাও"); return; }
-    const email = user?.email || "";
-    localStorage.setItem("sottok-linked-mobile", m);
-    try {
-      const users = JSON.parse(localStorage.getItem("shorttok_users") || "[]");
-      const idx = users.findIndex((u: any) => u.email === email);
-      if (idx >= 0) { users[idx].mobile = m; }
-      else if (email) { users.push({ email, name: profile?.username || email.split("@")[0], mobile: m }); }
-      localStorage.setItem("shorttok_users", JSON.stringify(users));
-    } catch {}
-    setLinkedMobile(m);
-    toast.success("হয়ে গেছে! মোবাইল নম্বর লিঙ্ক হয়ে গেছে ✓");
-  };
-
   const toggleNotif = async () => {
     const next = !notif;
     setNotif(next);
     localStorage.setItem("sottok-notif", next ? "on" : "off");
     if (next && "Notification" in window && Notification.permission === "default") {
-      if (window.top !== window.self) { toast("ফোনে নোটিফিকেশন পেতে অ্যাপটি নতুন ট্যাবে খুলুন"); return; }
+      if (window.top !== window.self) {
+        toast("ফোনে নোটিফিকেশন পেতে অ্যাপটি নতুন ট্যাবে খুলুন");
+        return;
+      }
       const p = await Notification.requestPermission();
       toast(p === "granted" ? "ফোনে নোটিফিকেশন চালু হয়েছে" : "ব্রাউজার সেটিংসে নোটিফিকেশন অনুমতি দিন");
     } else toast.success(next ? "নোটিফিকেশন চালু" : "নোটিফিকেশন বন্ধ");
@@ -154,16 +134,6 @@ function SettingsPage() {
           <Row icon={<KeyRound className="h-5 w-5" />} label="পাসওয়ার্ড পরিবর্তন" onClick={() => void resetPassword()} />
         </Section>
       )}
-
-      {/* === পুরনো ফর্মের সাথে জোড়া নতুন ফর্ম === */}
-      <Section title="মোবাইল লগইন">
-        <form onSubmit={linkMobile} className="px-4 py-4">
-          <p className="text-[14px] text-white">Your Mobile Number - Link Mobile Number</p>
-          <p className="text-[11px] text-white/45">{linkedMobile ? `Linked ✓ - ${linkedMobile}` : "এখনো লিঙ্ক করা হয়নি"}</p>
-          <input value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="১০ সংখ্যার মোবাইল নম্বর লিখো" inputMode="numeric" required minLength={10} maxLength={10} className="mt-3 w-full rounded-xl bg-white/10 px-4 py-3 text-[14px] text-white outline-none placeholder:text-white/40" />
-          <button type="submit" className="mt-3 w-full rounded-full bg-[#fe2c55] py-3 text-[14px] font-bold text-white">{linkedMobile ? "নম্বর আপডেট করো" : "Link করো"}</button>
-        </form>
-      </Section>
 
       <Section title="প্রাইভেসি ও নিরাপত্তা">
         <Row icon={<EyeOff className="h-5 w-5" />} label="প্রোফাইল সার্চে লুকান" hint="অন্যরা আপনাকে সার্চে পাবে না" onClick={() => void toggleHidden()} right={<Toggle on={!!profile?.is_hidden} />} />
