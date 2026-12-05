@@ -1,15 +1,15 @@
-# SOT TOK profile, opening, and sound reuse
+# SOT TOK AI lip-sync video creation
 
 ## What will change
 
-- Refresh the profile screens with an Instagram-style header, profile details and video grid while keeping current SOT ID, wallet, edit, follow, chat, and private-video controls.
-- Replace the opening image with a polished animated SOT TOK logo; preserve the five-second opening and send successful sign-ups directly to the app.
-- Connect “Use this sound” on public feed videos to video creation, mixing the selected video's audio with the creator's camera recording and carrying its sound credit into the post.
-- Refresh the feed and profile lists after posting so a new video appears without waiting for the cache to expire.
-- Keep the chosen privacy behavior: everyone can watch public videos; only the owner can access private videos. Verify existing access rules and address the reported storage finding without disabling public playback.
+- Add a focused creation flow where signed-in creators provide their own recorded clip and a song they are authorized to use, then explicitly request AI lip-sync generation.
+- Use one supported Lovable AI Gateway video model, preview the completed result, and let the creator publish it with the song credit.
+- Preserve existing recording, gallery, feed, profile, and posting paths; public posts remain viewable by everyone and private posts remain owner-only.
+- Tighten video storage reads so public video objects remain playable while private and unpublished objects are owner-only.
 
 ## Technical approach
 
-- Reuse TanStack routes, existing Supabase tables/storage policies, the current camera recorder, and the existing design tokens; add no framework or replacement system.
-- Pass the selected video through the create-page URL, fetch its published audio source, combine it with the camera stream for `MediaRecorder`, and persist the existing `sound_name` field.
-- Revalidate the feed and own-video queries after a successful post, then verify the visible result and access policy behavior.
+- Reuse the existing create page, auth, video table, storage bucket, and design tokens; do not replace the current camera recorder or posting flow.
+- Keep AI Gateway calls server-side and authenticated, use its typed SDK and the supported video-model request contract, and only start generation from an explicit user action.
+- Require a rights confirmation for uploaded songs, keep temporary inputs private, save the finished video through the existing video post path, and persist the credited sound name.
+- Verify model/input compatibility before implementation, then check the create-to-preview-to-post path and public/private playback rules.
