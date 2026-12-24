@@ -70,9 +70,9 @@
 
 :root {
   --radius: 0.625rem;
-  --brand: oklch(0.504 0.283 267.5);
-  --gold: oklch(0.855 0.169 91.6);
-  --pink: oklch(0.63 0.244 4.5);
+  --brand: oklch(0.57 0.27 270);
+  --gold: oklch(0.88 0.18 92);
+  --pink: oklch(0.68 0.25 5);
   --pink-soft: oklch(0.933 0.041 348);
   --background: oklch(1 0 0);
 
@@ -188,8 +188,35 @@
 
 html,
 body {
+  min-height: 100%;
   font-family: var(--font-bn);
-  background: #000;
+  background: #070710;
+  color: #f8f8ff;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  color: #fff;
+  background: #5544f2;
+}
+
+:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 3px;
+}
+
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Google-mandated dark sign-in button palette. */

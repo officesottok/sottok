@@ -109,7 +109,7 @@ function useFeed() {
         .select("id, caption, video_url, sound_name, views, likes, comments_count, user_id")
         .eq("visibility", "public")
         .eq("is_deleted", false)
-        .order("created_at", { ascending: false })
+        .order("views", { ascending: false })
         .range(from, from + PAGE_SIZE - 1);
 
 
@@ -154,10 +154,12 @@ function VideoCard({
   followed,
   onFollow,
   isMe,
+  rank,
 }: {
   followed: boolean;
   onFollow: () => void;
   isMe: boolean;
+  rank?: number;
   item: FeedItem;
   muted: boolean;
   onToggleMute: () => void;
@@ -209,6 +211,12 @@ function VideoCard({
       />
 
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/40" />
+
+      {rank && (
+        <div className="absolute left-4 top-16 z-10 rounded-full border border-amber-200/40 bg-black/55 px-3 py-1.5 text-[11px] font-extrabold tracking-wide text-amber-200 backdrop-blur-md">
+          🏆 আজকের Top {rank}
+        </div>
+      )}
 
       {muted && (
         <span className="absolute right-3 top-14 rounded-full bg-black/50 px-3 py-1 text-[11px] text-white">
@@ -411,6 +419,7 @@ function FeedPage() {
               followed={!!item.userId && followSet.has(item.userId)}
               onFollow={() => void toggleFollow(item.userId)}
               isMe={!!user && item.userId === user.id}
+              rank={i < 3 ? i + 1 : undefined}
             />
           ))
         )}
