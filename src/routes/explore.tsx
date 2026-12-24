@@ -2,7 +2,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
-import ganeshContest from "@/assets/ganesh-contest.jpg.asset.json";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
@@ -98,14 +97,24 @@ function ExplorePage() {
         </form>
 
 
-        <div className="mt-4 overflow-hidden rounded-[24px]">
-          <img
-            src={ganeshContest.url}
-            alt="গণেশ চতুর্থী স্পেশাল কনটেস্ট — নিজের ক্যামেরায় ভিডিও বানাও"
-            className="w-full object-cover"
-            loading="lazy"
-          />
-        </div>
+        <section className="mt-4 space-y-3" aria-label="উৎসবের বিশেষ ব্যানার">
+          <article className="relative isolate min-h-[148px] overflow-hidden rounded-[24px] bg-gradient-to-r from-emerald-950 via-red-900 to-rose-700 p-5 text-white shadow-lg">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-5 text-[88px] opacity-20">🎄</div>
+            <div aria-hidden="true" className="pointer-events-none absolute bottom-1 right-20 text-4xl opacity-80">❄️</div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-amber-200">২৫ ডিসেম্বর • Christmas Special</p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">Merry Christmas!</h2>
+            <p className="mt-1 max-w-[230px] text-xs leading-relaxed text-white/85">আনন্দ, ভালোবাসা আর উৎসবের মুহূর্ত শেয়ার করো SOT TOK-এ।</p>
+            <span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold backdrop-blur">Festive moments ✨</span>
+          </article>
+          <article className="relative isolate min-h-[148px] overflow-hidden rounded-[24px] bg-gradient-to-r from-indigo-950 via-violet-900 to-fuchsia-700 p-5 text-white shadow-lg">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-1 -top-4 text-[88px] opacity-25">🎆</div>
+            <div aria-hidden="true" className="pointer-events-none absolute bottom-1 right-20 text-4xl opacity-80">✨</div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-amber-200">১ জানুয়ারি • New Year 2027</p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">Happy New Year!</h2>
+            <p className="mt-1 max-w-[230px] text-xs leading-relaxed text-white/85">নতুন বছর, নতুন স্বপ্ন—তোমার সেরা ভিডিও দিয়ে শুরু হোক ২০২৭।</p>
+            <span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-[10px] font-semibold backdrop-blur">Welcome 2027 🎉</span>
+          </article>
+        </section>
 
         <div className="no-scrollbar mt-4 flex gap-5 overflow-x-auto border-b border-neutral-200">
           {tabs.map((t) => (
