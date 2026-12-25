@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { signVideo } from "@/lib/social";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
@@ -11,6 +12,7 @@ function ProfilePage() {
   const { user } = useAuth();
   const [showDashboard, setShowDashboard] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [imageUrls, setImageUrls] = useState<{ avatar?: string; cover?: string }>({});
   const [profile, setProfile] = useState<any>(null);
   const [myViews, setMyViews] = useState(0);
   const [myLikes, setMyLikes] = useState(0);
@@ -26,6 +28,19 @@ function ProfilePage() {
   const [editName, setEditName] = useState("");
   const [editBio, setEditBio] = useState("");
   const [editCity, setEditCity] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    const resolve = async () => {
+      const [avatar, cover] = await Promise.all([
+        profile?.avatar_url ? signVideo(profile.avatar_url) : Promise.resolve(""),
+        profile?.cover_url ? signVideo(profile.cover_url) : Promise.resolve("")
+      ]);
+      if (!cancelled) setImageUrls({ avatar, cover });
+    };
+    void resolve().catch(() => {});
+    return () => { cancelled = true; };
+  }, [profile?.avatar_url, profile?.cover_url]);
 
   useEffect(() => {
     if (!user) return;
@@ -54,8 +69,8 @@ function ProfilePage() {
 
   const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "SOT TOK User";
   const displayId = profile?.username || profile?.sottok_id || user?.email?.split("@")[0] || "sottok_user";
-  const displayAvatar = profile?.avatar_url || user?.user_metadata?.avatar_url || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
-  const displayCover = profile?.cover_url || "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800";
+  const displayAvatar = imageUrls.avatar || user?.user_metadata?.avatar_url || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
+  const displayCover = imageUrls.cover || "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800";
   const displayBio = profile?.bio || "নিজের পরিচয় নিজেই তৈরি করো";
   const isMonetized = myViews >= 1000 && myLikes >= 500;
 
