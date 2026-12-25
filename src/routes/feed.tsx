@@ -1,117 +1,442 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { downloadVideo, fetchFollowingSet, setFollow } from "@/lib/social";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Heart, MessageCircle, Share2, Bookmark, Plus, Music2, Check, Download } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/lib/auth";
-import { fetchFollowingSet, setFollow } from "@/lib/social";
-import { fetchMyLikes, likeVideo, unlikeVideo, formatCompact, countView, downloadVideo } from "@/lib/engagement";
+import { BottomNav } from "@/components/BottomNav";
 import { CommentsSheet } from "@/components/CommentsSheet";
+import { useAuth } from "@/lib/auth";
+import {
+  countView,
+  fetchMyLikes,
+  formatCompact,
+  likeVideo,
+  unlikeVideo,
+} from "@/lib/engagement";
 
-export const Route = createFileRoute("/feed")({ component: VigoHome });
+const DESC = "ভারতের শর্ট ভিডিও ফিড — ড্যান্স, কমেডি, রান্না আর ফ্যামিলি ভিডিও।";
 
-function VigoHome() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const [videos, setVideos] = useState<any[]>([]);
-  const [profilesMap, setProfilesMap] = useState<any>({});
-  const [tab, setTab] = useState("foryou");
-  const [followingSet, setFollowingSet] = useState<Set<string>>(new Set());
-  const [myLikes, setMyLikes] = useState<Set<string>>(new Set());
-  const [commentsFor, setCommentsFor] = useState<string | null>(null);
+export const Route = createFileRoute("/feed")({
+  head: () => ({
+    meta: [
+      { title: "For You — SOT TOK" },
+      { name: "description", content: DESC },
+      { property: "og:title", content: "For You — SOT TOK" },
+      { property: "og:description", content: DESC },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: FeedPage,
+});
 
-  // ===== অরিজিনাল ভিডিও - একটাও ডিলিট হবে না, আগের মতোই আসবে =====
+type FeedItem = {
+  id: string;
+  userId?: string | undefined;
+  sotId?: string | undefined;
+  username: string;
+  caption: string;
+  url: string;
+  sound: string;
+  views: number;
+  likes: number;
+  comments: number;
+};
+
+const PAGE_SIZE = 6;
+
+const demoVideos: FeedItem[] = [
+  {
+    id: "demo-1",
+    username: "@india_kitchen",
+    caption: "আজকের রেসিপি: ঘরোয়া পনির বাটার মশলা 🔥",
+    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+    sound: "Original sound - SOT TOK Artist",
+    views: 1_000_000,
+    likes: 4000,
+    comments: 0,
+  },
+  {
+    id: "demo-2",
+    username: "@rannaghor",
+    caption: "৫ মিনিটে চিকেন কারি 🍛",
+    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+    sound: "Original sound - SOT TOK Artist",
+    views: 820_000,
+    likes: 3200,
+    comments: 0,
+  },
+  {
+    id: "demo-3",
+    username: "@sottok_food",
+    caption: "গরম গরম পিঠা 😍",
+    url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+    sound: "Original sound - SOT TOK Artist",
+    views: 610_000,
+    likes: 2700,
+    comments: 0,
+  },
+];
+
+/** One batched signing call for the whole page instead of one request per video. */
+async function signBatch(paths: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const storagePaths = paths.filter((p) => !p.startsWith("http"));
+  paths.filter((p) => p.startsWith("http")).forEach((p) => map.set(p, p));
+  if (storagePaths.length) {
+    const { data } = await supabase.storage.from("videos").createSignedUrls(storagePaths, 60 * 60 * 8);
+    (data ?? []).forEach((d) => {
+      if (d.path && d.signedUrl) map.set(d.path, d.signedUrl);
+    });
+  }
+  return map;
+}
+
+function useFeed() {
+  return useInfiniteQuery({
+    queryKey: ["feed"],
+    initialPageParam: 0,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+    getNextPageParam: (last: FeedItem[], pages) => (last.length < PAGE_SIZE ? undefined : pages.length),
+    queryFn: async ({ pageParam }): Promise<FeedItem[]> => {
+      const from = (pageParam as number) * PAGE_SIZE;
+      const { data } = await supabase
+        .from("videos")
+        .select("id, caption, video_url, sound_name, views, likes, comments_count, user_id")
+        .eq("visibility", "public")
+        .eq("is_deleted", false)
+        .order("views", { ascending: false })
+        .range(from, from + PAGE_SIZE - 1);
+
+
+      const rows = data ?? [];
+      if (!rows.length) return [];
+
+      const ids = [...new Set(rows.map((v) => v.user_id))];
+      const [{ data: profiles }, urls] = await Promise.all([
+        supabase.from("profiles").select("id, username, sottok_id").in("id", ids),
+        signBatch(rows.map((v) => v.video_url)),
+      ]);
+      const nameById = new Map((profiles ?? []).map((p) => [p.id, p.username]));
+      const sotById = new Map((profiles ?? []).map((p) => [p.id, p.sottok_id]));
+
+      return rows
+        .map((v) => ({
+          id: v.id,
+          userId: v.user_id,
+          sotId: sotById.get(v.user_id),
+          username: "@" + (nameById.get(v.user_id) || "sottok"),
+          caption: v.caption,
+          url: urls.get(v.video_url) ?? "",
+          sound: v.sound_name,
+          views: v.views ?? 0,
+          likes: v.likes ?? 0,
+          comments: v.comments_count ?? 0,
+        }))
+        .filter((r) => r.url);
+    },
+  });
+}
+
+function VideoCard({
+  item,
+  muted,
+  onToggleMute,
+  active,
+  liked,
+  onToggleLike,
+  commentCount,
+  onOpenComments,
+  followed,
+  onFollow,
+  isMe,
+  rank,
+}: {
+  followed: boolean;
+  onFollow: () => void;
+  isMe: boolean;
+  rank?: number;
+  item: FeedItem;
+  muted: boolean;
+  onToggleMute: () => void;
+  active: boolean;
+  liked: boolean;
+  onToggleLike: () => void;
+  commentCount: number;
+  onOpenComments: () => void;
+}) {
+  const ref = useRef<HTMLVideoElement>(null);
+
   useEffect(() => {
-    (async () => {
-      const { data: v } = await supabase.from("videos").select("*").order("created_at", { ascending: false }).limit(50);
-      if (v) setVideos(v);
-      const { data: p } = await supabase.from("profiles").select("*");
-      if (p) { const m: any = {}; p.forEach((x: any) => m[x.id] = x); setProfilesMap(m); }
-      if (user) {
-        setFollowingSet(new Set(await fetchFollowingSet(user.id)));
-        setMyLikes(new Set(await fetchMyLikes(user.id)));
+    const el = ref.current;
+    if (!el) return;
+    if (active) {
+      void el.play().catch(() => {});
+      void countView(item.id);
+    } else {
+      el.pause();
+      el.currentTime = 0;
+    }
+  }, [active, item.id]);
+
+  async function share() {
+    const url = `${window.location.origin}/feed`;
+    try {
+      if (navigator.share) await navigator.share({ title: "SOT TOK", text: item.caption, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.success("লিঙ্ক কপি হয়েছে");
       }
-    })();
-  }, [user]);
-
-  const shown = tab === "following" && user ? videos.filter((v: any) => followingSet.has(v.user_id)) : videos;
-
-  const onFollow = async (id: string, name: string) => {
-    if (!user) return toast.error("আগে Login করো");
-    const now = !followingSet.has(id);
-    await setFollow(user.id, id, now);
-    setFollowingSet(prev => { const n = new Set(prev); if (now) n.add(id); else n.delete(id); return n; });
-    toast.success(now ? `${name} কে Follow করলে ❤️` : `${name} কে Unfollow করলে`);
-  };
-  const onLike = async (id: string) => {
-    if (!user) return toast.error("আগে Login করো");
-    if (myLikes.has(id)) { await unlikeVideo(id, user.id); setMyLikes(prev => { const n = new Set(prev); n.delete(id); return n; }); }
-    else { await likeVideo(id, user.id); setMyLikes(prev => new Set(prev).add(id)); }
-  };
-
-  if (videos.length === 0) return <div className="mx-auto max-w-[420px] bg-black text-white min-h-screen flex items-center justify-center">লোডিং... ⏳</div>;
+    } catch {
+      /* user cancelled */
+    }
+  }
 
   return (
-    <div className="mx-auto max-w-[420px] bg-black text-white min-h-screen relative">
-      {/* ===== হোমপেজ উপরে - Vigo মতো ===== */}
-      <div className="absolute top-0 left-0 right-0 z-20 flex justify-center gap-6 pt-3">
-        <button onClick={() => setTab("following")} className={`text-[18px] ${tab === "following" ? "font-bold" : "text-white/60"}`}>Following</button>
-        <button onClick={() => setTab("foryou")} className={`text-[18px] ${tab === "foryou" ? "font-bold" : "text-white/60"}`}>For You</button>
-        <button onClick={() => navigate({ to: "/live" })} className="bg-red-500 px-3 py-1 rounded-full text-[12px] font-bold">🔴 LIVE</button>
+    <section className="snap-item relative h-screen w-full">
+      <video
+        ref={ref}
+        src={active ? item.url : undefined}
+        data-src={item.url}
+        loop
+        muted={muted}
+        playsInline
+        preload="none"
+        onClick={onToggleMute}
+        className="h-full w-full bg-black object-cover"
+      />
+
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/40" />
+
+      {rank && (
+        <div className="absolute left-4 top-16 z-10 rounded-full border border-amber-200/40 bg-black/55 px-3 py-1.5 text-[11px] font-extrabold tracking-wide text-amber-200 backdrop-blur-md">
+          🏆 আজকের Top {rank}
+        </div>
+      )}
+
+      {muted && (
+        <span className="absolute right-3 top-14 rounded-full bg-black/50 px-3 py-1 text-[11px] text-white">
+          Tap for sound
+        </span>
+      )}
+
+      <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5">
+        <div className="relative mb-1">
+          {item.sotId ? (
+            <Link to="/id/$sotId" params={{ sotId: item.sotId }} aria-label="প্রোফাইল দেখুন" className="block h-12 w-12 rounded-full border-2 border-white bg-flame" />
+          ) : (
+            <div className="h-12 w-12 rounded-full border-2 border-white bg-flame" />
+          )}
+          {!isMe && (
+            <button
+              onClick={onFollow}
+              aria-label={followed ? "আনফলো" : "ফলো"}
+              className={`absolute -bottom-2 left-1/2 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full ${followed ? "bg-white" : "bg-red-600"}`}
+            >
+              {followed ? <Check className="h-3.5 w-3.5 text-red-600" strokeWidth={3} /> : <Plus className="h-3.5 w-3.5 text-white" strokeWidth={3} />}
+            </button>
+          )}
+        </div>
+        <button onClick={onToggleLike} className="flex flex-col items-center gap-1" aria-label="লাইক">
+          <Heart className={`h-8 w-8 ${liked ? "fill-red-500 text-red-500" : "text-white"}`} />
+          <span className="text-[11px] text-white">{formatCompact(item.likes)}</span>
+        </button>
+        <button onClick={onOpenComments} className="flex flex-col items-center gap-1" aria-label="কমেন্ট">
+          <MessageCircle className="h-8 w-8 text-white" />
+          <span className="text-[11px] text-white">{formatCompact(commentCount)}</span>
+        </button>
+        <button onClick={share} className="flex flex-col items-center gap-1" aria-label="শেয়ার">
+          <Share2 className="h-8 w-8 text-white" />
+          <span className="text-[11px] text-white">Share</span>
+        </button>
+        <button
+          onClick={() => {
+            toast("ডাউনলোড শুরু হয়েছে…");
+            void downloadVideo(item.url, `sottok-${item.id.slice(0, 8)}`);
+          }}
+          className="flex flex-col items-center gap-1"
+          aria-label="ডাউনলোড"
+        >
+          <Download className="h-8 w-8 text-white" />
+          <span className="text-[11px] text-white">ডাউনলোড</span>
+        </button>
+        <button className="flex flex-col items-center gap-1" aria-label="সেভ">
+          <Bookmark className="h-8 w-8 text-white" />
+          <span className="text-[11px] text-white">Save</span>
+        </button>
       </div>
 
-      {shown.map((v: any) => {
-        const owner = profilesMap[v.user_id] || {};
-        const name = owner.full_name || owner.username || "SOT TOK User";
-        const uname = owner.username || owner.sottok_id || "sottok_user";
-        const avatar = owner.avatar_url || v.user_avatar || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
-        const isFollowing = followingSet.has(v.user_id);
-        const isLiked = myLikes.has(v.id);
-        return (
-          <div key={v.id} className="h-[100vh] relative">
-            {v.video_url ? <video src={v.video_url} className="w-full h-full object-cover" autoPlay muted loop playsInline onPlay={() => user && countView(v.id, user.id)} /> : <img src={v.thumbnail_url || "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800"} className="w-full h-full object-cover" alt="" />}
-            <span className="absolute top-14 right-3 bg-black/50 px-3 py-1 rounded-full text-[12px]">Tap for sound</span>
-            <span className="absolute top-24 left-3 bg-black/60 px-3 py-1.5 rounded-full text-[13px] font-bold">🏆 আজকের Top 1</span>
-
-            {/* ডানদিকে - Vigo মতো */}
-            <div className="absolute right-3 bottom-32 flex flex-col items-center gap-4">
-              <div className="relative">
-                <img src={avatar} onClick={() => navigate({ to: `/user/${v.user_id}` })} className="h-12 w-12 rounded-full object-cover border-2 border-white cursor-pointer" alt="" />
-                {user?.id !== v.user_id && <button onClick={() => onFollow(v.user_id, name)} className={`absolute -bottom-2 left-1/2 -translate-x-1/2 h-5 w-5 rounded-full flex items-center justify-center text-[14px] font-bold ${isFollowing ? "bg-white text-red-500" : "bg-red-500 text-white"}`}>{isFollowing ? "✓" : "+"}</button>}
-              </div>
-              <button onClick={() => onLike(v.id)} className="flex flex-col items-center"><span className="text-[32px]">{isLiked ? "❤️" : "🤍"}</span><span className="text-[12px]">{formatCompact((v.likes || 0) + (isLiked ? 1 : 0))}</span></button>
-              <button onClick={() => setCommentsFor(v.id)} className="flex flex-col items-center"><span className="text-[32px]">💬</span><span className="text-[12px]">{v.comments_count || 0}</span></button>
-              <button onClick={() => toast.success("শেয়ার হয়ে গেছে")} className="flex flex-col items-center"><span className="text-[30px]">↗️</span><span className="text-[12px]">Share</span></button>
-              <button onClick={() => downloadVideo(v.video_url, v.id)} className="flex flex-col items-center"><span className="text-[30px]">⬇️</span><span className="text-[12px]">ডাউনলোড</span></button>
-              <button onClick={() => toast.success("Save হয়ে গেছে")} className="flex flex-col items-center"><span className="text-[30px]">🔖</span><span className="text-[12px]">Save</span></button>
-            </div>
-
-            {/* নিচে - তার আসল ছবি + নাম + ID + Follow - Vigo মতো */}
-            <div className="absolute left-3 bottom-24 right-20">
-              <div className="flex items-center gap-2">
-                <img src={avatar} onClick={() => navigate({ to: `/user/${v.user_id}` })} className="h-9 w-9 rounded-full object-cover border-2 border-white cursor-pointer" alt="" />
-                <div className="flex-1">
-                  <p className="font-bold text-[16px]">{name}</p>
-                  <p className="text-[12px] text-white/70">@{uname} • {formatCompact(v.views || 0)} views</p>
-                </div>
-                {user?.id !== v.user_id && <button onClick={() => onFollow(v.user_id, name)} className={`px-3 py-1.5 rounded-full text-[12px] font-bold ${isFollowing ? "bg-white text-black" : "bg-red-500 text-white"}`}>{isFollowing ? "✓ Following" : "+ Follow"}</button>}
-              </div>
-              <p className="text-[14px] mt-2">{v.caption || v.title || "SOT TOK - নিজের পরিচয় নিজেই তৈরি করো"}</p>
-              <p className="text-[13px] text-white/70 mt-1">🎵 Original sound - SOT TOK Artist • SOT TOK</p>
-            </div>
-          </div>
-        );
-      })}
-
-      {commentsFor && <CommentsSheet videoId={commentsFor} onClose={() => setCommentsFor(null)} />}
-
-      {/* ===== নিচে - Vigo মতো - হোম, এক্সপ্লোরার, +, ইনবক্স, প্রোফাইল ===== */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[420px] bg-black flex justify-around py-2 border-t border-white/10 z-30">
-        <button onClick={() => navigate({ to: "/feed" })} className="flex flex-col items-center text-white"><span className="text-[22px]">🏠</span><span className="text-[11px]">হোম</span></button>
-        <button onClick={() => navigate({ to: "/feed" })} className="flex flex-col items-center"><span className="text-[22px]">🔍</span><span className="text-[11px]">এক্সপ্লোরার</span></button>
-        <button onClick={() => navigate({ to: "/create" })} className="bg-[#1877F2] px-5 py-1 rounded-xl text-[22px] font-bold">+</button>
-        <button onClick={() => navigate({ to: "/live" })} className="flex flex-col items-center"><span className="text-[22px]">🔴</span><span className="text-[11px]">লাইভ</span></button>
-        <button onClick={() => navigate({ to: "/profile" })} className="flex flex-col items-center"><span className="text-[22px]">👤</span><span className="text-[11px]">প্রোফাইল</span></button>
+      <div className="absolute bottom-24 left-4 right-24">
+        {item.sotId ? (
+          <Link to="/id/$sotId" params={{ sotId: item.sotId }} className="text-[15px] font-semibold text-white">{item.username}</Link>
+        ) : (
+          <p className="text-[15px] font-semibold text-white">{item.username}</p>
+        )}
+        <p className="text-[12px] text-white/70">{formatCompact(item.views)} views</p>
+        <p className="mt-1 text-[13px] text-white">{item.caption}</p>
+        <p className="mt-1 text-[12px] text-white/80">{item.sound}</p>
+        <button className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-[12px] text-white backdrop-blur">
+          <Music2 className="h-3.5 w-3.5" /> Use this sound
+        </button>
       </div>
+    </section>
+  );
+}
+
+function FeedPage() {
+  const { user } = useAuth();
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useFeed();
+  const [muted, setMuted] = useState(true);
+  const [tab, setTab] = useState<"following" | "foryou">("foryou");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+  const [likeDelta, setLikeDelta] = useState<Record<string, number>>({});
+  const [commentDelta, setCommentDelta] = useState<Record<string, number>>({});
+  const [openComments, setOpenComments] = useState<string | null>(null);
+  const [followSet, setFollowSet] = useState<Set<string>>(new Set());
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  const baseItems = useMemo(() => {
+    const rows = (data?.pages ?? []).flat();
+    return rows.length ? rows : demoVideos;
+  }, [data]);
+
+  const items = useMemo(
+    () =>
+      baseItems.map((i) => ({
+        ...i,
+        likes: Math.max(0, i.likes + (likeDelta[i.id] ?? 0)),
+      })),
+    [baseItems, likeDelta],
+  );
+
+  useEffect(() => {
+    const ids = baseItems.map((i) => i.id).filter((id) => !id.startsWith("demo-"));
+    if (!user || !ids.length) return;
+    let alive = true;
+    void fetchMyLikes(ids, user.id).then((s) => alive && setLikedIds(s));
+    return () => {
+      alive = false;
+    };
+  }, [baseItems, user]);
+
+  useEffect(() => {
+    const ids = [...new Set(baseItems.map((i) => i.userId).filter((x): x is string => !!x))];
+    if (!user || !ids.length) return;
+    void fetchFollowingSet(user.id, ids).then(setFollowSet);
+  }, [baseItems, user]);
+
+  async function toggleFollow(other?: string) {
+    if (!other) { toast.error("ডেমো ভিডিও"); return; }
+    if (!user) { toast.error("ফলো করতে লগইন করুন"); return; }
+    const was = followSet.has(other);
+    setFollowSet((s) => { const n = new Set(s); if (was) n.delete(other); else n.add(other); return n; });
+    try {
+      await setFollow(user.id, other, !was);
+      toast.success(was ? "আনফলো করা হয়েছে" : "ফলো করা হয়েছে");
+    } catch {
+      setFollowSet((s) => { const n = new Set(s); if (was) n.add(other); else n.delete(other); return n; });
+      toast.error("আবার চেষ্টা করুন");
+    }
+  }
+
+  async function toggleLike(id: string) {
+    if (!user) {
+      toast.error("লাইক করতে লগইন করুন");
+      return;
+    }
+    if (id.startsWith("demo-")) {
+      toast.error("ডেমো ভিডিওতে লাইক করা যাবে না");
+      return;
+    }
+    const wasLiked = likedIds.has(id);
+    setLikedIds((prev) => {
+      const next = new Set(prev);
+      if (wasLiked) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    setLikeDelta((d) => ({ ...d, [id]: (d[id] ?? 0) + (wasLiked ? -1 : 1) }));
+    try {
+      if (wasLiked) await unlikeVideo(id, user.id);
+      else await likeVideo(id, user.id);
+    } catch {
+      setLikedIds((prev) => {
+        const next = new Set(prev);
+        if (wasLiked) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+      setLikeDelta((d) => ({ ...d, [id]: (d[id] ?? 0) + (wasLiked ? 1 : -1) }));
+      toast.error("আবার চেষ্টা করুন");
+    }
+  }
+
+  const onScroll = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const index = Math.round(el.scrollTop / el.clientHeight);
+    setActiveIndex((prev) => (prev === index ? prev : index));
+    if (hasNextPage && !isFetchingNextPage && index >= items.length - 2) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, items.length]);
+
+  return (
+    <div className="mx-auto w-full max-w-[420px] bg-black">
+      <div className="fixed left-1/2 top-0 z-40 flex w-full max-w-[420px] -translate-x-1/2 justify-center gap-6 pt-4">
+        <button
+          onClick={() => setTab("following")}
+          className={tab === "following" ? "text-[15px] font-bold text-white" : "text-[15px] text-white/60"}
+        >
+          Following
+        </button>
+        <button
+          onClick={() => setTab("foryou")}
+          className={tab === "foryou" ? "text-[15px] font-bold text-white" : "text-[15px] text-white/60"}
+        >
+          For You
+        </button>
+      </div>
+
+      <div ref={scrollerRef} onScroll={onScroll} className="snap-feed no-scrollbar h-screen overflow-y-scroll">
+        {isLoading ? (
+          <div className="flex h-screen items-center justify-center text-white/50">লোড হচ্ছে…</div>
+        ) : (
+          items.map((item, i) => (
+            <VideoCard
+              key={item.id}
+              item={item}
+              active={i === activeIndex}
+              muted={muted}
+              onToggleMute={() => setMuted((m) => !m)}
+              liked={likedIds.has(item.id)}
+              onToggleLike={() => void toggleLike(item.id)}
+              commentCount={Math.max(0, item.comments + (commentDelta[item.id] ?? 0))}
+              onOpenComments={() => setOpenComments(item.id)}
+              followed={!!item.userId && followSet.has(item.userId)}
+              onFollow={() => void toggleFollow(item.userId)}
+              isMe={!!user && item.userId === user.id}
+              rank={i < 3 ? i + 1 : undefined}
+            />
+          ))
+        )}
+      </div>
+
+      {openComments && (
+        <CommentsSheet
+          videoId={openComments}
+          open
+          onClose={() => setOpenComments(null)}
+          onCountChange={(delta) =>
+            setCommentDelta((d) => ({ ...d, [openComments]: (d[openComments] ?? 0) + delta }))
+          }
+        />
+      )}
+
+      <BottomNav />
     </div>
   );
 }
