@@ -59,22 +59,25 @@ function ProfilePage() {
   const displayBio = profile?.bio || "নিজের পরিচয় নিজেই তৈরি করো";
   const isMonetized = myViews >= 1000 && myLikes >= 500;
 
-  // ===== DP বদলানো - DP তে চাপ দিলেই গ্যালারি খুলবে =====
-  const changeAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file || !user) return;
-    const url = URL.createObjectURL(file);
-    setProfile((p: any) => ({ ...p, avatar_url: url }));
-    await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
-    toast.success("DP বদলে গেছে! ✅");
+  const uploadProfileImage = async (file: File, field: "avatar_url" | "cover_url") => {
+    if (!user) return;
+    if (!file.type.startsWith("image/")) { toast.error("ছবি নির্বাচন করুন"); return; }
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("videos").upload(path, file, { contentType: file.type });
+    if (uploadError) { toast.error("ছবি আপলোড হয়নি: " + uploadError.message); return; }
+    const { error } = await supabase.from("profiles").update({ [field]: path }).eq("id", user.id);
+    if (error) { toast.error("প্রোফাইল আপডেট হয়নি: " + error.message); return; }
+    setProfile((p: any) => ({ ...p, [field]: path }));
+    toast.success("ছবি আপডেট হয়েছে");
   };
-
-  // ===== Cover / Logo বদলানো - Cover এ চাপ দিলেই =====
-  const changeCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file || !user) return;
-    const url = URL.createObjectURL(file);
-    setProfile((p: any) => ({ ...p, cover_url: url }));
-    await supabase.from("profiles").update({ cover_url: url }).eq("id", user.id);
-    toast.success("Cover / Logo বদলে গেছে! ✅");
+  const changeAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (file) void uploadProfileImage(file, "avatar_url");
+    e.target.value = "";
+  };
+  const changeCover = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (file) void uploadProfileImage(file, "cover_url");
+    e.target.value = "";
   };
 
   // ===== পেন্সিল - নাম, Bio, শহর বদলানো =====
