@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { VideoModal, type ModalVideo } from "@/components/VideoModal";
 import { signVideo } from "@/lib/social";
 import { useAuth } from "@/lib/auth";
 
@@ -18,6 +19,7 @@ function ProfilePage() {
   const [myLikes, setMyLikes] = useState(0);
   const [myCoins, setMyCoins] = useState(0);
   const [myDollars, setMyDollars] = useState(0);
+  const [openVideo, setOpenVideo] = useState<ModalVideo | null>(null);
   const [myVideos, setMyVideos] = useState<any[]>([]);
   const [tasks, setTasks] = useState({ posts: 0, stories: 0, comments: 0 });
   const [daysLeft, setDaysLeft] = useState(7);
@@ -147,10 +149,11 @@ function ProfilePage() {
           <b>আমার ভিডিও ({myVideos.length})</b>
           <div className="grid grid-cols-3 gap-1 mt-2">
             {myVideos.length === 0 && <p className="text-[13px] text-zinc-500 col-span-3">এখনো কোনো ভিডিও নেই</p>}
-            {myVideos.map((v: any) => <div key={v.id} className="aspect-square bg-zinc-200 rounded-lg flex flex-col items-center justify-center text-[12px]">🎬<span>👁 {v.views || 0}</span></div>)}
+            {myVideos.map((v: any) => <button key={v.id} onClick={() => setOpenVideo(v)} className="aspect-square bg-zinc-200 rounded-lg flex flex-col items-center justify-center text-[12px]">🎬<span>👁 {v.views || 0}</span></button>)}
           </div>
         </div>
 
+        {openVideo && <VideoModal video={openVideo} onClose={() => setOpenVideo(null)} />}
         {/* পেন্সিলের পপআপ - Edit Profile */}
         {showEdit && (
           <div className="fixed inset-0 bg-black/60 flex items-end justify-center z-50" onClick={() => setShowEdit(false)}>
