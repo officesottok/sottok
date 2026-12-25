@@ -1,60 +1,31 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import splash from "@/assets/mahalaya-splash.jpg.asset.json";
 
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "SOT TOK — নিজের পরিচয় নিজেই তৈরি করো" },
-      {
-        name: "description",
-        content: "SOT TOK — ভারতের নাম্বার ওয়ান শর্ট ভিডিও অ্যাপ। ভিডিও বানাও, শেয়ার করো, নিজের পরিচয় তৈরি করো।",
-      },
-      { property: "og:title", content: "SOT TOK — নিজের পরিচয় নিজেই তৈরি করো" },
-      { property: "og:description", content: "ভারতের নাম্বার ওয়ান শর্ট ভিডিও অ্যাপ — রেকর্ড করো, শেয়ার করো, ট্রেন্ড করো।" },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: Splash,
-});
-
-const DURATION = 5000;
+export const Route = createFileRoute("/")({ component: Splash });
 
 function Splash() {
   const navigate = useNavigate();
-  const [progress, setProgress] = useState(0);
-
+  const [second, setSecond] = useState(false);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata", month: "numeric", day: "numeric"
+  }).formatToParts(new Date());
+  const month = Number(parts.find(p => p.type === "month")?.value);
+  const day = Number(parts.find(p => p.type === "day")?.value);
+  const festive = (month === 12 && day === 25) || (month === 1 && day === 1);
   useEffect(() => {
-    const start = Date.now();
-    const id = window.setInterval(() => {
-      setProgress(Math.min(100, ((Date.now() - start) / DURATION) * 100));
-    }, 50);
-    const timeout = window.setTimeout(() => navigate({ to: "/feed" }), DURATION + 50);
-    return () => {
-      window.clearInterval(id);
-      window.clearTimeout(timeout);
-    };
-  }, [navigate]);
-
+    const timer = window.setTimeout(() => {
+      if (festive && !second) setSecond(true);
+      else void navigate({ to: "/feed" });
+    }, festive ? 3000 : 0);
+    return () => window.clearTimeout(timer);
+  }, [navigate, festive, second]);
+  if (!festive) return null;
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center bg-black">
-      <img
-        src={splash.url}
-        alt="শুভ মহালয়া — SOT TOK শর্ট ভিডিও অ্যাপ"
-        className="absolute inset-0 h-full w-full object-cover blur-2xl opacity-60"
-        aria-hidden
-      />
-      <img
-        src={splash.url}
-        alt="শুভ মহালয়া — SOT TOK শর্ট ভিডিও অ্যাপ"
-        className="relative z-10 w-full max-w-[420px] object-contain"
-      />
-      <div className="absolute bottom-12 z-10 w-full max-w-[420px] px-10">
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
-          <div className="h-full rounded-full bg-gold transition-[width] duration-100 ease-linear" style={{ width: `${progress}%` }} />
-        </div>
-      </div>
+    <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-black p-6 text-center text-white">
+      <div className="text-6xl" aria-hidden>{second ? "🎉" : "🎄"}</div>
+      <h1 className="text-4xl font-bold">{second ? "Happy New Year" : "শুভ বড়দিন"}</h1>
+      <p className="text-xl">{second ? "শুভ নববর্ষ" : "২৫ ডিসেম্বর · Merry Christmas"}</p>
+      <p className="text-sm text-white/70">SOT TOK</p>
     </div>
   );
 }
