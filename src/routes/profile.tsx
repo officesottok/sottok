@@ -2,6 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { VideoModal, type ModalVideo } from "@/components/VideoModal";
+import { signVideo } from "@/lib/social";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
@@ -11,11 +13,13 @@ function ProfilePage() {
   const { user } = useAuth();
   const [showDashboard, setShowDashboard] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
+  const [imageUrls, setImageUrls] = useState<{ avatar?: string; cover?: string }>({});
   const [profile, setProfile] = useState<any>(null);
   const [myViews, setMyViews] = useState(0);
   const [myLikes, setMyLikes] = useState(0);
   const [myCoins, setMyCoins] = useState(0);
   const [myDollars, setMyDollars] = useState(0);
+  const [openVideo, setOpenVideo] = useState<ModalVideo | null>(null);
   const [myVideos, setMyVideos] = useState<any[]>([]);
   const [tasks, setTasks] = useState({ posts: 0, stories: 0, comments: 0 });
   const [daysLeft, setDaysLeft] = useState(7);
@@ -26,6 +30,19 @@ function ProfilePage() {
   const [editName, setEditName] = useState("");
   const [editBio, setEditBio] = useState("");
   const [editCity, setEditCity] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    const resolve = async () => {
+      const [avatar, cover] = await Promise.all([
+        profile?.avatar_url ? signVideo(profile.avatar_url) : Promise.resolve(""),
+        profile?.cover_url ? signVideo(profile.cover_url) : Promise.resolve("")
+      ]);
+      if (!cancelled) setImageUrls({ avatar, cover });
+    };
+    void resolve().catch(() => {});
+    return () => { cancelled = true; };
+  }, [profile?.avatar_url, profile?.cover_url]);
 
   useEffect(() => {
     if (!user) return;
@@ -54,27 +71,30 @@ function ProfilePage() {
 
   const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "SOT TOK User";
   const displayId = profile?.username || profile?.sottok_id || user?.email?.split("@")[0] || "sottok_user";
-  const displayAvatar = profile?.avatar_url || user?.user_metadata?.avatar_url || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
-  const displayCover = profile?.cover_url || "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800";
+  const displayAvatar = imageUrls.avatar || user?.user_metadata?.avatar_url || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
+  const displayCover = imageUrls.cover || "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800";
   const displayBio = profile?.bio || "নিজের পরিচয় নিজেই তৈরি করো";
   const isMonetized = myViews >= 1000 && myLikes >= 500;
 
-  // ===== DP বদলানো - DP তে চাপ দিলেই গ্যালারি খুলবে =====
-  const changeAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file || !user) return;
-    const url = URL.createObjectURL(file);
-    setProfile((p: any) => ({ ...p, avatar_url: url }));
-    await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
-    toast.success("DP বদলে গেছে! ✅");
+  const uploadProfileImage = async (file: File, field: "avatar_url" | "cover_url") => {
+    if (!user) return;
+    if (!file.type.startsWith("image/")) { toast.error("ছবি নির্বাচন করুন"); return; }
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("videos").upload(path, file, { contentType: file.type });
+    if (uploadError) { toast.error("ছবি আপলোড হয়নি: " + uploadError.message); return; }
+    const { error } = await supabase.from("profiles").update({ [field]: path }).eq("id", user.id);
+    if (error) { toast.error("প্রোফাইল আপডেট হয়নি: " + error.message); return; }
+    setProfile((p: any) => ({ ...p, [field]: path }));
+    toast.success("ছবি আপডেট হয়েছে");
   };
-
-  // ===== Cover / Logo বদলানো - Cover এ চাপ দিলেই =====
-  const changeCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file || !user) return;
-    const url = URL.createObjectURL(file);
-    setProfile((p: any) => ({ ...p, cover_url: url }));
-    await supabase.from("profiles").update({ cover_url: url }).eq("id", user.id);
-    toast.success("Cover / Logo বদলে গেছে! ✅");
+  const changeAvatar = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (file) void uploadProfileImage(file, "avatar_url");
+    e.target.value = "";
+  };
+  const changeCover = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (file) void uploadProfileImage(file, "cover_url");
+    e.target.value = "";
   };
 
   // ===== পেন্সিল - নাম, Bio, শহর বদলানো =====
@@ -129,10 +149,11 @@ function ProfilePage() {
           <b>আমার ভিডিও ({myVideos.length})</b>
           <div className="grid grid-cols-3 gap-1 mt-2">
             {myVideos.length === 0 && <p className="text-[13px] text-zinc-500 col-span-3">এখনো কোনো ভিডিও নেই</p>}
-            {myVideos.map((v: any) => <div key={v.id} className="aspect-square bg-zinc-200 rounded-lg flex flex-col items-center justify-center text-[12px]">🎬<span>👁 {v.views || 0}</span></div>)}
+            {myVideos.map((v: any) => <button key={v.id} onClick={() => setOpenVideo(v)} className="aspect-square bg-zinc-200 rounded-lg flex flex-col items-center justify-center text-[12px]">🎬<span>👁 {v.views || 0}</span></button>)}
           </div>
         </div>
 
+        {openVideo && <VideoModal video={openVideo} onClose={() => setOpenVideo(null)} />}
         {/* পেন্সিলের পপআপ - Edit Profile */}
         {showEdit && (
           <div className="fixed inset-0 bg-black/60 flex items-end justify-center z-50" onClick={() => setShowEdit(false)}>

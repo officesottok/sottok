@@ -74,5 +74,7 @@ export async function avatarSrc(path: string | null): Promise<string | null> {
   if (!path) return null;
   if (path.startsWith("http")) return path;
   const { data } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60 * 24 * 7);
-  return data?.signedUrl ?? null;
+  if (data?.signedUrl) return data.signedUrl;
+  const fallback = await supabase.storage.from("videos").createSignedUrl(path, 60 * 60 * 8);
+  return fallback.data?.signedUrl ?? null;
 }
