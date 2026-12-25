@@ -21,6 +21,8 @@ function ProfilePage() {
   const [daysLeft, setDaysLeft] = useState(7);
   const avatarInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
+
+  // Edit এর জন্য
   const [editName, setEditName] = useState("");
   const [editBio, setEditBio] = useState("");
   const [editCity, setEditCity] = useState("");
@@ -32,11 +34,12 @@ function ProfilePage() {
       if (data) { setProfile(data); setEditName(data.full_name || ""); setEditBio(data.bio || ""); setEditCity(data.city || ""); }
       const { data: videos } = await supabase.from("videos").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
       if (videos) {
-        setMyViews(videos.reduce((s: number, x: any) => s + (x.views || 0), 0));
-        setMyLikes(videos.reduce((s: number, x: any) => s + (x.likes || 0), 0));
         setMyVideos(videos);
+        const v = videos.reduce((s: number, x: any) => s + (x.views || 0), 0);
+        const l = videos.reduce((s: number, x: any) => s + (x.likes || 0), 0);
+        setMyViews(v); setMyLikes(l);
         setTasks(prev => ({ ...prev, posts: Math.min(videos.length, 10) }));
-        const coins = Math.floor(videos.reduce((s: number, x: any) => s + (x.views || 0), 0) / 10) + Math.floor(videos.reduce((s: number, x: any) => s + (x.likes || 0), 0) / 2);
+        const coins = Math.floor(v / 10) + Math.floor(l / 2);
         setMyCoins(coins); setMyDollars(coins / 10000);
       }
       const saved = localStorage.getItem(`sot_task_start_${user.id}`);
@@ -44,15 +47,10 @@ function ProfilePage() {
       if (!saved) { localStorage.setItem(`sot_task_start_${user.id}`, String(now)); return; }
       const diffDays = Math.floor((now - Number(saved)) / (1000 * 60 * 60 * 24));
       setDaysLeft(7 - (diffDays % 7) || 7);
-      if (diffDays >= 7 && diffDays % 7 === 0) {
-        setTasks({ posts: 0, stories: 0, comments: 0 });
-        localStorage.setItem(`sot_task_start_${user.id}`, String(now));
-        toast.success("🎉 নতুন সপ্তাহের নতুন টাস্ক এসেছে!");
-      }
     })();
   }, [user]);
 
-  if (!user) return <div className="mx-auto max-w-[420px] bg-black text-white min-h-screen flex items-center justify-center p-6 text-center">আগে Login করো ভাই, তারপর তোমার প্রোফাইল দেখা যাবে</div>;
+  if (!user) return <div className="mx-auto max-w-[420px] bg-black text-white min-h-screen flex items-center justify-center p-6 text-center">আগে Login করো ভাই</div>;
 
   const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "SOT TOK User";
   const displayId = profile?.username || profile?.sottok_id || user?.email?.split("@")[0] || "sottok_user";
@@ -61,6 +59,7 @@ function ProfilePage() {
   const displayBio = profile?.bio || "নিজের পরিচয় নিজেই তৈরি করো";
   const isMonetized = myViews >= 1000 && myLikes >= 500;
 
+  // ===== DP বদলানো - DP তে চাপ দিলেই গ্যালারি খুলবে =====
   const changeAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file || !user) return;
     const url = URL.createObjectURL(file);
@@ -68,6 +67,8 @@ function ProfilePage() {
     await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
     toast.success("DP বদলে গেছে! ✅");
   };
+
+  // ===== Cover / Logo বদলানো - Cover এ চাপ দিলেই =====
   const changeCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file || !user) return;
     const url = URL.createObjectURL(file);
@@ -75,23 +76,29 @@ function ProfilePage() {
     await supabase.from("profiles").update({ cover_url: url }).eq("id", user.id);
     toast.success("Cover / Logo বদলে গেছে! ✅");
   };
+
+  // ===== পেন্সিল - নাম, Bio, শহর বদলানো =====
   const saveEdit = async () => {
     if (!user) return;
     await supabase.from("profiles").update({ full_name: editName, bio: editBio, city: editCity }).eq("id", user.id);
     setProfile((p: any) => ({ ...p, full_name: editName, bio: editBio, city: editCity }));
-    setShowEdit(false); toast.success("প্রোফাইল আপডেট হয়ে গেছে! ✅");
+    setShowEdit(false);
+    toast.success("প্রোফাইল আপডেট হয়ে গেছে! ✅");
   };
 
   if (!showDashboard) {
     return (
       <div className="mx-auto max-w-[420px] bg-white text-black min-h-screen pb-10">
+        {/* লুকানো ফাইল ইনপুট */}
         <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={changeAvatar} />
         <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={changeCover} />
 
         <div className="relative">
+          {/* COVER - চাপ দিলে বদলাবে */}
           <img src={displayCover} onClick={() => coverInput.current?.click()} className="w-full h-[180px] object-cover cursor-pointer" alt="cover" />
           <span className="absolute bottom-2 right-2 bg-black/60 text-white px-2 py-1 rounded-full text-[11px]">📷 Cover বদলাতে চাপ দাও</span>
           <div className="absolute left-1/2 -translate-x-1/2 -bottom-14">
+            {/* DP - চাপ দিলে বদলাবে */}
             <img src={displayAvatar} onClick={() => avatarInput.current?.click()} className="h-[130px] w-[130px] rounded-full object-cover border-4 border-white cursor-pointer" alt="profile" />
             <span className="absolute bottom-1 right-1 bg-white h-7 w-7 rounded-full flex items-center justify-center text-[12px] shadow">📷</span>
           </div>
@@ -116,18 +123,51 @@ function ProfilePage() {
             <div className="flex-1 bg-zinc-800 rounded-xl p-3 text-center"><p className="text-[11px] text-white/60">কয়েন</p><p className="font-bold text-yellow-400">🪙 {myCoins}</p></div>
             <div className="flex-1 bg-zinc-800 rounded-xl p-3 text-center"><p className="text-[11px] text-white/60">ডলার</p><p className="font-bold text-green-400">💵 ${myDollars.toFixed(4)}</p></div>
           </div>
-          {!isMonetized && <p className="text-[11px] text-white/60 text-center mt-2">১০০০ ভিউ + ৫০০ লাইক হলেই মনিটাইজেশন ON হবে</p>}
-        </div>
-
-        <div className="px-4 mt-4">
-          <div className="flex justify-between"><b>At a glance</b><span className="text-blue-500">See all</span></div>
-          <p className="mt-2 text-[14px]">📍 Lives in <b>{profile?.city || "Asansol"}</b></p>
-          <p className="mt-1 text-[14px]">🎬 SOT TOK Creator • {myVideos.length} টা ভিডিও</p>
-          <p className="mt-1 text-[14px]">📅 {profile?.created_at ? new Date(profile.created_at).toLocaleDateString("bn-IN") : "2026"} থেকে আছি</p>
         </div>
 
         <div className="px-4 mt-4">
           <b>আমার ভিডিও ({myVideos.length})</b>
           <div className="grid grid-cols-3 gap-1 mt-2">
-            {myVideos.length === 0 && <p className="text-[13px] text-zinc-500 col-span-3">এখনো কোনো ভিডিও নেই, Create চাপ দিয়ে বানাও</p>}
-            {myVideos.map((v: any) => <div key={v.id} class
+            {myVideos.length === 0 && <p className="text-[13px] text-zinc-500 col-span-3">এখনো কোনো ভিডিও নেই</p>}
+            {myVideos.map((v: any) => <div key={v.id} className="aspect-square bg-zinc-200 rounded-lg flex flex-col items-center justify-center text-[12px]">🎬<span>👁 {v.views || 0}</span></div>)}
+          </div>
+        </div>
+
+        {/* পেন্সিলের পপআপ - Edit Profile */}
+        {showEdit && (
+          <div className="fixed inset-0 bg-black/60 flex items-end justify-center z-50" onClick={() => setShowEdit(false)}>
+            <div className="w-full max-w-[420px] bg-white rounded-t-3xl p-4" onClick={e => e.stopPropagation()}>
+              <div className="flex justify-between"><b>Edit Profile</b><button onClick={() => setShowEdit(false)}>✕</button></div>
+              <p className="text-[12px] text-zinc-500 mt-1">নাম, Bio, শহর বদলাও</p>
+              <input value={editName} onChange={e => setEditName(e.target.value)} placeholder="নাম" className="w-full border rounded-xl px-3 py-3 mt-3 outline-none" />
+              <input value={editBio} onChange={e => setEditBio(e.target.value)} placeholder="Bio - যেমন: নিজের পরিচয় নিজেই তৈরি করো" className="w-full border rounded-xl px-3 py-3 mt-2 outline-none" />
+              <input value={editCity} onChange={e => setEditCity(e.target.value)} placeholder="শহর - যেমন Asansol" className="w-full border rounded-xl px-3 py-3 mt-2 outline-none" />
+              <button onClick={saveEdit} className="w-full bg-[#1877F2] text-white py-3 rounded-xl font-bold mt-3">Save করে দাও ✅</button>
+              <button onClick={() => avatarInput.current?.click()} className="w-full bg-zinc-100 py-3 rounded-xl font-bold mt-2">📷 DP বদলাও</button>
+              <button onClick={() => coverInput.current?.click()} className="w-full bg-zinc-100 py-3 rounded-xl font-bold mt-2">🖼️ Cover / Logo বদলাও</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ড্যাশবোর্ড
+  return (
+    <div className="mx-auto max-w-[420px] bg-white text-black min-h-screen p-4 pb-10">
+      <div className="flex items-center gap-2"><button onClick={() => setShowDashboard(false)} className="text-[24px]">←</button><b className="text-[18px] flex-1 text-center">Creator Dashboard</b><span>🔍</span></div>
+      <div className="flex items-center gap-2 mt-3"><img src={displayAvatar} className="h-10 w-10 rounded-full object-cover" alt="" /><div><b>{displayName} ›</b><p className="text-[12px] text-zinc-500">{profile?.followers_count || 0} followers</p></div></div>
+      <div className="mt-4"><b>Check your weekly task progress</b><p className="text-[12px] text-zinc-500">{daysLeft} দিন বাকি • ৭ দিন পর জিরো হবে</p></div>
+      <div className="flex justify-around mt-4 text-center">
+        <div><div className="h-[70px] w-[70px] rounded-full border-4 border-blue-500 flex items-center justify-center font-bold">{tasks.posts}/10</div><p className="text-[12px]">Posts</p></div>
+        <div><div className="h-[70px] w-[70px] rounded-full border-4 border-purple-500 flex items-center justify-center font-bold">{tasks.stories}/20</div><p className="text-[12px]">Stories</p></div>
+        <div><div className="h-[70px] w-[70px] rounded-full border-4 border-pink-500 flex items-center justify-center font-bold">{tasks.comments}/50</div><p className="text-[12px]">Comments</p></div>
+      </div>
+      <b className="block mt-5">Analytics ›</b>
+      <div className="grid grid-cols-2 gap-2 mt-3">
+        <div className="border rounded-xl p-3"><p className="text-[12px] text-zinc-500">Views</p><p className="font-bold text-[18px]">{myViews}</p></div>
+        <div className="border rounded-xl p-3"><p className="text-[12px] text-zinc-500">Earnings</p><p className="font-bold text-[18px]">${myDollars.toFixed(4)}</p></div>
+      </div>
+    </div>
+  );
+}
