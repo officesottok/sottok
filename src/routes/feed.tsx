@@ -21,6 +21,7 @@ function VigoHome() {
   const [tab, setTab] = useState("foryou");
   const [followingSet, setFollowingSet] = useState<Set<string>>(new Set());
   const [myLikes, setMyLikes] = useState<Set<string>>(new Set());
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [commentsFor, setCommentsFor] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ function VigoHome() {
       const { data: v } = await supabase.from("videos").select("*").eq("visibility", "public").eq("is_deleted", false).order("created_at", { ascending: false }).limit(50);
       if (v) { setVideos(v); setActive(v[0]?.id ?? null); const entries = await Promise.all(v.map(async (item: any) => { try { return [item.id, await signVideo(item.video_url)] as const; } catch { return [item.id, ""] as const; } })); setUrls(Object.fromEntries(entries)); }
       const { data: p } = await supabase.from("profiles").select("*");
-      if (p) { const m: any = {}; p.forEach((x: any) => m[x.id] = x); setProfilesMap(m); }
+      if (p) { const m: any = {}; p.forEach((x: any) => m[x.id] = x); setProfilesMap(m); const entries = await Promise.all(p.map(async (x: any) => [x.id, x.avatar_url ? await signVideo(x.avatar_url).catch(() => "") : ""] as const)); setAvatars(Object.fromEntries(entries)); }
       if (user) { setFollowingSet(new Set(await fetchFollowingSet(user.id))); setMyLikes(await fetchMyLikes(v?.map((x: any) => x.id) ?? [], user.id)); }
     })();
   }, [user]);
@@ -65,7 +66,7 @@ function VigoHome() {
         const owner = profilesMap[v.user_id] || {};
         const name = owner.full_name || owner.username || "SOT TOK User";
         const uname = owner.username || owner.sottok_id || "sottok_user";
-        const avatar = owner.avatar_url || v.user_avatar || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
+        const avatar = avatars[v.user_id] || v.user_avatar || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
         const isFollowing = followingSet.has(v.user_id);
         const isLiked = myLikes.has(v.id);
         return (
@@ -79,7 +80,7 @@ function VigoHome() {
                 <img src={avatar} onClick={() => navigate({ to: "/id/$sotId", params: { sotId: owner.sottok_id || "" } })} className="h-12 w-12 rounded-full object-cover border-2 border-white cursor-pointer" alt="" />
                 {user?.id !== v.user_id && <button onClick={() => onFollow(v.user_id, name)} className={`absolute -bottom-2 left-1/2 -translate-x-1/2 h-5 w-5 rounded-full flex items-center justify-center text-[14px] font-bold ${isFollowing ? "bg-white text-red-500" : "bg-red-500 text-white"}`}>{isFollowing ? "✓" : "+"}</button>}
               </div>
-              <button onClick={() => onLike(v.id)} className="flex flex-col items-center"><span className="text-[32px]">{isLiked ? "❤️" : "🤍"}</span><span className="text-[12px]">{formatCompact((v.likes || 0) + (isLiked ? 1 : 0))}</span></button>
+              <button onClick={() => onLike(v.id)} className="flex flex-col items-center"><span className="text-[32px]">{isLiked ? "❤️" : "🤍"}</span><span className="text-[12px]">{formatCompact(Math.max(0, (v.likes || 0) + (isLiked ? 1 : 0)))}</span></button>
               <button onClick={() => setCommentsFor(v.id)} className="flex flex-col items-center"><span className="text-[32px]">💬</span><span className="text-[12px]">{v.comments_count || 0}</span></button>
               <button onClick={async () => { if (!owner.sottok_id) return toast.error("SOT ID পাওয়া যায়নি"); const url = `${window.location.origin}/id/${encodeURIComponent(owner.sottok_id)}`; try { if (navigator.share) await navigator.share({ title: "SOT TOK", url }); else { await navigator.clipboard.writeText(url); toast.success("লিংক কপি হয়েছে"); } } catch { /* Share cancelled or unavailable */ } }} className="flex flex-col items-center"><span className="text-[30px]">↗️</span><span className="text-[12px]">Share</span></button>
               <button onClick={() => urls[v.id] ? downloadVideo(urls[v.id], v.id) : toast.error("ভিডিও এখনও প্রস্তুত নয়")} className="flex flex-col items-center"><span className="text-[30px]">⬇️</span><span className="text-[12px]">ডাউনলোড</span></button>
