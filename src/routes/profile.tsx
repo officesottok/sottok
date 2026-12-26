@@ -61,20 +61,72 @@ function ProfilePage() {
 
   // ===== DP বদলানো - DP তে চাপ দিলেই গ্যালারি খুলবে =====
   const changeAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file || !user) return;
-    const url = URL.createObjectURL(file);
-    setProfile((p: any) => ({ ...p, avatar_url: url }));
-    await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("শুধু ছবি আপলোড করুন।");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("ছবির সাইজ ৫ MB-এর মধ্যে রাখুন।");
+      e.target.value = "";
+      return;
+    }
+    const path = `${user.id}/avatar-${crypto.randomUUID()}`;
+    const { error: uploadError } = await supabase.storage.from("profile-media").upload(path, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+    if (uploadError) {
+      toast.error("DP আপলোড হয়নি: " + uploadError.message);
+      return;
+    }
+    const { data } = supabase.storage.from("profile-media").getPublicUrl(path);
+    const { error: updateError } = await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+    if (updateError) {
+      toast.error("DP সেভ হয়নি: " + updateError.message);
+      return;
+    }
+    setProfile((p: any) => ({ ...p, avatar_url: data.publicUrl }));
     toast.success("DP বদলে গেছে! ✅");
+    e.target.value = "";
   };
 
   // ===== Cover / Logo বদলানো - Cover এ চাপ দিলেই =====
   const changeCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file || !user) return;
-    const url = URL.createObjectURL(file);
-    setProfile((p: any) => ({ ...p, cover_url: url }));
-    await supabase.from("profiles").update({ cover_url: url }).eq("id", user.id);
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("শুধু ছবি আপলোড করুন।");
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error("কভার ছবির সাইজ ৮ MB-এর মধ্যে রাখুন।");
+      e.target.value = "";
+      return;
+    }
+    const path = `${user.id}/cover-${crypto.randomUUID()}`;
+    const { error: uploadError } = await supabase.storage.from("profile-media").upload(path, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+    if (uploadError) {
+      toast.error("কভার আপলোড হয়নি: " + uploadError.message);
+      return;
+    }
+    const { data } = supabase.storage.from("profile-media").getPublicUrl(path);
+    const { error: updateError } = await supabase.from("profiles").update({ cover_url: data.publicUrl }).eq("id", user.id);
+    if (updateError) {
+      toast.error("কভার সেভ হয়নি: " + updateError.message);
+      return;
+    }
+    setProfile((p: any) => ({ ...p, cover_url: data.publicUrl }));
     toast.success("Cover / Logo বদলে গেছে! ✅");
+    e.target.value = "";
   };
 
   // ===== পেন্সিল - নাম, Bio, শহর বদলানো =====
