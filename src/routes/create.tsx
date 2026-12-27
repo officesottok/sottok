@@ -159,7 +159,8 @@ function CreatePage() {
       return;
     }
     setUploading(true);
-    const ext = blob.type.includes("mp4") ? "mp4" : "webm";
+    const mime = blob.type.split(";")[0].toLowerCase();
+    const ext = mime === "video/mp4" ? "mp4" : mime === "video/quicktime" ? "mov" : mime === "video/ogg" ? "ogv" : mime === "video/3gpp" ? "3gp" : "webm";
     const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
     const { error: upErr } = await supabase.storage
       .from("videos")
