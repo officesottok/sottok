@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { VideoModal } from "@/components/VideoModal";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
@@ -17,6 +18,7 @@ function ProfilePage() {
   const [myCoins, setMyCoins] = useState(0);
   const [myDollars, setMyDollars] = useState(0);
   const [myVideos, setMyVideos] = useState<any[]>([]);
+  const [selectedVideo, setSelectedVideo] = useState<any>(null);
   const [tasks, setTasks] = useState({ posts: 0, stories: 0, comments: 0 });
   const [daysLeft, setDaysLeft] = useState(7);
   const avatarInput = useRef<HTMLInputElement>(null);
@@ -181,10 +183,11 @@ function ProfilePage() {
           <b>আমার ভিডিও ({myVideos.length})</b>
           <div className="grid grid-cols-3 gap-1 mt-2">
             {myVideos.length === 0 && <p className="text-[13px] text-zinc-500 col-span-3">এখনো কোনো ভিডিও নেই</p>}
-            {myVideos.map((v: any) => <div key={v.id} className="aspect-square bg-zinc-200 rounded-lg flex flex-col items-center justify-center text-[12px]">🎬<span>👁 {v.views || 0}</span></div>)}
+            {myVideos.map((v: any) => <button key={v.id} type="button" onClick={() => setSelectedVideo(v)} aria-label="ভিডিও দেখুন" className="relative aspect-square overflow-hidden bg-zinc-900 rounded-lg text-white text-[12px]"><video src={v.video_url} muted playsInline preload="metadata" className="h-full w-full object-cover" /><span className="absolute bottom-1 left-1 bg-black/60 rounded px-1">▶ 👁 {v.views || 0}</span></button>)}
           </div>
         </div>
 
+        {selectedVideo && <VideoModal video={selectedVideo} onClose={() => setSelectedVideo(null)} />}
         {/* পেন্সিলের পপআপ - Edit Profile */}
         {showEdit && (
           <div className="fixed inset-0 bg-black/60 flex items-end justify-center z-50" onClick={() => setShowEdit(false)}>
