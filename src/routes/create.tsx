@@ -185,12 +185,16 @@ function CreatePage() {
       return;
     }
     toast.success("ভিডিও পোস্ট হয়েছে!");
-    if (inserted?.id) {
-      const coins = await awardVideoCoins(inserted.id);
-      if (coins > 0) toast.success(`🪙 ${coins} কয়েন পেয়েছেন! ওয়ালেটে জমা হয়েছে।`);
-      else toast("আজকের ৫০ কয়েন পাওয়া শেষ — ২৪ ঘণ্টা পর আবার পাবেন।");
-    }
+    // A reward failure must not prevent the already published video from appearing.
     navigate({ to: "/feed" });
+    if (inserted?.id) {
+      try {
+        const coins = await awardVideoCoins(inserted.id);
+        if (coins > 0) toast.success(`🪙 ${coins} কয়েন পেয়েছেন! ওয়ালেটে জমা হয়েছে।`);
+      } catch {
+        toast.error("ভিডিও পোস্ট হয়েছে, কিন্তু কয়েন আপডেট করা যায়নি।");
+      }
+    }
   };
 
   const reset = () => {
