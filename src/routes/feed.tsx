@@ -7,6 +7,15 @@ function A(){
 const [v,setV]=useState<any[]>([]);const [pr,setPr]=useState<any>({});const [pg,setPg]=useState("splash");const [sel,setSel]=useState<any>(null);const [q,setQ]=useState("");const [fol,setFol]=useState<string[]>([]);const [allF,setAllF]=useState<any[]>([]);const [cap,setCap]=useState("");const [coin,setCoin]=useState(100);const [liked,setLiked]=useState<string[]>([]);const [cv,setCv]=useState<any>(null);const [cm,setCm]=useState<any[]>([]);const [ct,setCt]=useState("");const [busy,setBusy]=useState(false);const [gid,setGid]=useState<any>(null);const [user,setUser]=useState<any>(null);
 const [gmail,setGmail]=useState("");const [otp,setOtp]=useState("");const [step,setStep]=useState("gmail");const [pass,setPass]=useState("");const [pass2,setPass2]=useState("");const [fName,setFName]=useState("");const [uName,setUName]=useState("");
 const [playing,setPlaying]=useState<any>(null);
+useEffect(()=>{
+ const root=feedRef.current;
+ if(!root || pg!=="feed") return;
+ const videos=Array.from(root.querySelectorAll("video"));
+ videos.forEach((video,index)=>{
+  if(index===cur){void video.play().catch(()=>{});}
+  else {video.pause();video.muted=true;}
+ });
+},[cur,pg,v.length]);
 const feedRef=useRef<HTMLDivElement>(null);
 useEffect(()=>{
  if(pg!=="feed" || !v.length) return;
