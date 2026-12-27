@@ -7,7 +7,7 @@ export const Route = createFileRoute("/")({ component: Splash });
 function Splash() {
   const navigate = useNavigate();
   useEffect(() => {
-    const timer = window.setTimeout(() => { void navigate({ to: "/feed" }); }, 6000);
+    const timer = window.setTimeout(() => { void navigate({ to: "/login" }); }, 6000);
     return () => window.clearTimeout(timer);
   }, [navigate]);
   return <main className="st-page flex flex-col items-center justify-center px-5 text-center">
