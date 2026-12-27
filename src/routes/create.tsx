@@ -169,12 +169,13 @@ function CreatePage() {
       toast.error("আপলোড ব্যর্থ হয়েছে: " + upErr.message);
       return;
     }
+    const { data: publicVideo } = supabase.storage.from("videos").getPublicUrl(path);
     const { data: inserted, error } = await supabase
       .from("videos")
       .insert({
         user_id: user.id,
         caption,
-        video_url: path,
+        video_url: publicVideo.publicUrl,
       })
       .select("id")
       .single();
