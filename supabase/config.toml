@@ -1,1 +1,5 @@
 project_id = "tumsfiqxlfjgaozkvgst"
+
+[auth.email.template.magic_link]
+subject = "SOT TOK লগইন কোড"
+content_path = "./supabase/templates/magic_link.html"
