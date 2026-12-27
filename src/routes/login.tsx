@@ -128,20 +128,6 @@ function LoginPage() {
     } finally { setLoading(false); }
   };
 
-  // পুরোনো LOGIN - Gmail + Password দিলে পুরোনো ID খুলবে
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
-    });
-    setLoading(false);
-    if (error) return toast.error("Gmail বা Password ভুল হয়েছে।");
-    toast.success("লগইন হয়ে গেছে!");
-    navigate({ to: "/feed" });
-  };
-
   // FORGOT - Gmail দিলে OTP / Link আসবে -> নতুন Password
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,16 +207,6 @@ function LoginPage() {
           </>}
         </form>
       )}
-      {tab === "login" && !emailCodeSent && (
-        <form onSubmit={handleLogin} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Gmail" type="email" className={inputCls} />
-          <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" className={inputCls} />
-          <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3 text-[15px] font-bold text-black disabled:opacity-70">
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />} Login করো
-          </button>
-        </form>
-      )}
-
       {tab === "forgot" && (
         <form onSubmit={handleForgot} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
           <p className="text-[13px] text-slate-600">তোমার Gmail লিখো, ওই Gmail এ নতুন Password এর লিংক / OTP যাবে।</p>
