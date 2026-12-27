@@ -29,6 +29,7 @@ function LoginPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
+  const [emailCodeSent, setEmailCodeSent] = useState(false);
 
   useEffect(() => {
     if (user) navigate({ to: "/feed" });
@@ -91,6 +92,42 @@ function LoginPage() {
     navigate({ to: "/feed" });
   };
 
+  // Existing accounts only: send a six-digit email OTP.
+  const sendLoginCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const address = email.trim().toLowerCase();
+    if (!address.includes("@")) return toast.error("সঠিক ইমেল লিখুন।");
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: address,
+        options: { shouldCreateUser: false },
+      });
+      if (error) { toast.error("কোড পাঠানো যায়নি। ইমেল যাচাই করে আবার চেষ্টা করুন।"); return; }
+      setOtp("");
+      setEmailCodeSent(true);
+      toast.success("ইমেলে ছয় সংখ্যার কোড পাঠানো হয়েছে।");
+    } catch {
+      toast.error("কোড পাঠানো যায়নি। আবার চেষ্টা করুন।");
+    } finally { setLoading(false); }
+  };
+
+  const verifyLoginCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(otp)) return toast.error("ছয় সংখ্যার কোড লিখুন।");
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        email: email.trim().toLowerCase(), token: otp, type: "email",
+      });
+      if (error || !data.session) { toast.error("কোড ভুল অথবা মেয়াদ শেষ।"); return; }
+      toast.success("পুরোনো অ্যাকাউন্টে লগইন হয়েছে।");
+      void navigate({ to: "/feed" });
+    } catch {
+      toast.error("লগইন হয়নি। আবার চেষ্টা করুন।");
+    } finally { setLoading(false); }
+  };
+
   // পুরোনো LOGIN - Gmail + Password দিলে পুরোনো ID খুলবে
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,7 +178,7 @@ function LoginPage() {
       </div>
 
       <div className="mb-4 flex rounded-full bg-slate-200 p-1">
-        <button onClick={() => setTab("login")} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "login" ? "bg-white text-black" : "text-slate-600"}`}>Login</button>
+        <button onClick={() => { setTab("login"); setEmailCodeSent(false); }} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "login" ? "bg-white text-black" : "text-slate-600"}`}>Login</button>
         <button onClick={() => setTab("signup")} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "signup" ? "bg-white text-black" : "text-slate-600"}`}>নতুন অ্যাকাউন্ট</button>
         <button onClick={() => setTab("forgot")} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "forgot" ? "bg-white text-black" : "text-slate-600"}`}>ভুলে গেছি</button>
       </div>
@@ -171,6 +208,20 @@ function LoginPage() {
       )}
 
       {tab === "login" && (
+        <form onSubmit={emailCodeSent ? verifyLoginCode : sendLoginCode} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          {!emailCodeSent ? <>
+            <p className="text-sm font-bold text-slate-800">পুরোনো আইডি — ইমেল OTP দিয়ে লগইন</p>
+            <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="আপনার ইমেল" type="email" required className={inputCls} />
+            <button type="submit" disabled={loading} className="w-full rounded-xl bg-gold py-3 font-bold text-black">ইমেলে ৬ সংখ্যার OTP পাঠান</button>
+          </> : <>
+            <p className="text-sm text-slate-700">{email} ইমেলের কোড লিখুন।</p>
+            <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="৬ সংখ্যার OTP" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={inputCls} />
+            <button type="submit" disabled={loading} className="w-full rounded-xl bg-gold py-3 font-bold text-black">OTP দিয়ে লগইন</button>
+            <button type="button" disabled={loading} onClick={() => { setEmailCodeSent(false); setOtp(""); }} className="text-sm text-slate-700 underline">আবার কোড পাঠান / ইমেল বদলান</button>
+          </>}
+        </form>
+      )}
+      {tab === "login" && !emailCodeSent && (
         <form onSubmit={handleLogin} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
           <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Gmail" type="email" className={inputCls} />
           <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" className={inputCls} />
