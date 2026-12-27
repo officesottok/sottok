@@ -20,15 +20,6 @@ const showLikes=async(id:string)=>{
  if(error){setPeopleError("লাইক তালিকা লোড হয়নি");return;}
  setPeople((data||[]).map((x:any)=>pr[x.user_id]).filter(Boolean));
 };
-useEffect(()=>{
- const root=feedRef.current;
- if(!root || pg!=="feed") return;
- const videos=Array.from(root.querySelectorAll("video"));
- videos.forEach((video,index)=>{
-  if(index===cur){void video.play().catch(()=>{});}
-  else {video.pause();video.muted=true;}
- });
-},[cur,pg,v.length]);
 const feedRef=useRef<HTMLDivElement>(null);
 useEffect(()=>{
  if(pg!=="feed" || !v.length) return;
@@ -46,6 +37,16 @@ useEffect(()=>{
  return ()=>observer.disconnect();
 },[pg,v.length]);
 const R=useRef<any>(null);const Aud=useRef<any>(null);const [rec,setRec]=useState(false);const [flt,setFlt]=useState("none");const [song,setSong]=useState("Original Sound");const [clip,setClip]=useState("");const [lip,setLip]=useState(false);const [cur,setCur]=useState(0);const [pay,setPay]=useState<any>({});const [quick,setQuick]=useState(false);
+useEffect(()=>{
+ const root=feedRef.current;
+ if(!root || pg!=="feed") return;
+ const videos=Array.from(root.querySelectorAll("video"));
+ videos.forEach((video,index)=>{
+  if(index===cur){void video.play().catch(()=>{});}
+  else {video.pause();video.muted=true;}
+ });
+},[cur,pg,v.length]);
+
 const load=async()=>{try{const {data:{user:u}}:any=await supabase.auth.getUser();if(u)setUser(u);const a:any=await supabase.from("videos").select("*").order("created_at",{ascending:false}).limit(200);if(a.data)setV(a.data.filter((x:any)=>x.video_url));const b:any=await supabase.from("profiles").select("*").limit(200);if(b.data){const m:any={};b.data.forEach((x:any)=>m[x.id]=x);setPr(m);if(u)setCoin(Number(m[u.id]?.coins||100));}const af:any=await supabase.from("follows").select("*").limit(1000);if(af.data)setAllF(af.data);if(u){const f:any=await supabase.from("follows").select("following_id").eq("follower_id",u.id);const l:any=await supabase.from("video_likes").select("video_id").eq("user_id",u.id);if(f.data)setFol(f.data.map((x:any)=>x.following_id));if(l.data)setLiked(l.data.map((x:any)=>x.video_id));}}catch(e){}};
 useEffect(()=>{let active=true;const session=supabase.auth.getSession();void load();const t=setTimeout(async()=>{const {data}=await session;if(active)setPg(data.session?"feed":"auth");},6000);return()=>{active=false;clearTimeout(t);};},[]);
 const cFers=(id:any)=>allF.filter((x:any)=>x.following_id===id).length;const cFing=(id:any)=>allF.filter((x:any)=>x.follower_id===id).length;const cVids=(id:any)=>v.filter((x:any)=>x.user_id===id).length;
