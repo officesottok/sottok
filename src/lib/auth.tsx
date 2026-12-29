@@ -21,15 +21,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    let authEventReceived = false;
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      authEventReceived = true;
+      if (!active) return;
       setSession(next);
       setLoading(false);
     });
     supabase.auth.getSession().then(({ data }) => {
+      if (!active || authEventReceived) return;
       setSession(data.session);
       setLoading(false);
+    }).catch(() => {
+      if (active && !authEventReceived) setLoading(false);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => { active = false; sub.subscription.unsubscribe(); };
   }, []);
 
   return (
