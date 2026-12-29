@@ -27,7 +27,7 @@ export function BottomNav() {
             active
               ? to === "/activity"
                 ? "h-6 w-6 text-gold"
-                : "h-6 w-6 text-brand"
+                : "h-6 w-6 text-[#ff3084]"
               : "h-6 w-6 text-white"
           }
         />
@@ -36,7 +36,7 @@ export function BottomNav() {
             active
               ? to === "/activity"
                 ? "text-[10px] text-gold"
-                : "text-[10px] text-brand"
+                : "text-[10px] text-[#ff3084]"
               : "text-[10px] text-white/70"
           }
         >
@@ -47,12 +47,12 @@ export function BottomNav() {
   };
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[420px] items-center border-t border-white/10 bg-black px-2 pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[420px] items-center border-t border-white/10 bg-[#070710] px-2 pb-[env(safe-area-inset-bottom)]">
       {items.map((i) => cell(i.to, i.label, i.Icon))}
       <Link
         to="/create"
         aria-label="নতুন ভিডিও"
-        className="mx-1 flex h-10 w-14 items-center justify-center rounded-xl bg-brand"
+        className="mx-1 flex h-10 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[#ff3084] to-[#ff2e4d]"
       >
         <Plus className="h-6 w-6 text-white" strokeWidth={3} />
       </Link>
