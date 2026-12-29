@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { downloadVideo, fetchFollowingSet, setFollow } from "@/lib/social";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, MessageCircle, Share2, Bookmark, Plus, Music2, Check, Download, X, Camera, Users, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -78,6 +78,7 @@ function VideoCard({ item, muted, onToggleMute, active, liked, onToggleLike, com
   );
 }
 function FeedPage() {
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useFeed();
   const [muted, setMuted] = useState(true);
@@ -148,15 +149,31 @@ function FeedPage() {
     loadGroups(); toast.success(has ? "Group ছেড়ে দিয়েছো" : "Group এ Join হয়ে গেছো ❤️");
   };
   const uploadPost = async () => {
-    if (!user) return toast.error("লগইন করো");
-    if (!preview) return toast.error("আগে ভিডিও / ছবি বাছো");
+    if (!user) { toast.error("পোস্ট করতে লগইন করুন"); return; }
+    if (!preview) { toast.error("আগে ভিডিও বাছুন"); return; }
     try {
-      const r = await fetch(preview); const b = await r.blob(); const f = new File([b], "v.mp4", { type: "video/mp4" });
-      const nm = user.id + "/" + Date.now() + ".mp4"; await supabase.storage.from("videos").upload(nm, f);
-      const d: any = supabase.storage.from("videos").getPublicUrl(nm);
-      await supabase.from("videos").insert({ user_id: user.id, video_url: d.data.publicUrl, caption: cap || "SOT TOK", visibility: "public" });
-      toast.success("পোস্ট হয়ে গেছে ❤️"); setShowPost(false); setShowCam(false); setPreview(""); setCap("");
-    } catch { toast.error("আবার চেষ্টা করো"); }
+      const response = await fetch(preview);
+      if (!response.ok) throw new Error("ভিডিও পড়া যায়নি");
+      const blob = await response.blob();
+      if (!blob.type.startsWith("video/")) {
+        toast.error("ভিডিও পোস্টের জন্য একটি ভিডিও বাছুন");
+        return;
+      }
+      const ext = blob.type.includes("webm") ? "webm" : blob.type.includes("quicktime") ? "mov" : "mp4";
+      const path = user.id + "/" + crypto.randomUUID() + "." + ext;
+      const { error: uploadError } = await supabase.storage.from("videos").upload(path, blob, { contentType: blob.type });
+      if (uploadError) throw uploadError;
+      const { data: url } = supabase.storage.from("videos").getPublicUrl(path);
+      const { error: postError } = await supabase.from("videos").insert({
+        user_id: user.id, video_url: url.publicUrl, caption: cap || "SOT TOK", visibility: "public"
+      });
+      if (postError) throw postError;
+      await queryClient.invalidateQueries({ queryKey: ["feed"] });
+      toast.success("পোস্ট হয়ে গেছে");
+      setShowPost(false); setShowCam(false); setPreview(""); setCap("");
+    } catch {
+      toast.error("পোস্ট করা যায়নি। আবার চেষ্টা করুন।");
+    }
   };
 
   const baseItems = useMemo(() => { const rows = (data?.pages ?? []).flat(); return rows.length ? rows : demoVideos; }, [data]);
