@@ -11,7 +11,7 @@ const right = [
   { to: "/profile", label: "প্রোফাইল", Icon: User },
 ] as const;
 
-export function BottomNav() {
+export function BottomNav({ onCamera }: { onCamera?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const cell = (to: string, label: string, Icon: typeof Home) => {
@@ -50,6 +50,7 @@ export function BottomNav() {
     <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[420px] items-center border-t border-white/10 bg-[#070710] px-2 pb-[env(safe-area-inset-bottom)]">
       {items.map((i) => cell(i.to, i.label, i.Icon))}
       <Link
+        onClick={onCamera ? (e) => { e.preventDefault(); onCamera(); } : undefined}
         to="/create"
         aria-label="নতুন ভিডিও"
         className="mx-1 flex h-10 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[#ff3084] to-[#ff2e4d]"
