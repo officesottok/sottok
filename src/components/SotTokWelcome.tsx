@@ -6,8 +6,8 @@ export function SotTokHero({ splash = false }: { splash?: boolean }) {
     <div className="st-crown" aria-hidden="true">👑</div>
     <SotTokLogo size={splash ? 128 : 86} />
     <h1 className="st-wordmark"><span>SOT</span> TOK</h1>
-    <div className="st-sub">Short Video App</div>
-    <p className="st-tag">{splash ? "Create • Share • Download" : "Join the Fun!"}</p>
+    <div className="st-sub">Create • Share • Grow</div>
+    <p className="st-tag">নিজের পরিচয় নিজেই তৈরি করো</p>
   </div>;
 }
 
@@ -21,9 +21,9 @@ export function SotTokTheme() {
     .st-wordmark span { color:white; }
     .st-sub { background:linear-gradient(90deg,#ec006a,#8c19ff); border-radius:8px; padding:3px 18px; font-size:18px; font-weight:800; font-style:italic; }
     .st-tag { font-size:17px; font-weight:700; font-style:italic; color:#ffe45a; margin:8px 0 0; }
-    .st-panel { background:#f9f7ff; color:#16112b; border:2px solid #f532bd; border-radius:22px; padding:16px; box-shadow:0 0 22px #9828f855; }
-    .st-panel input { background:white !important; color:#16112b !important; border:1px solid #b8a9df !important; }
-    .st-panel input::placeholder { color:#655d7c !important; }
+    .st-panel { background:#171526; color:#ffffff; border:2px solid #f532bd; border-radius:22px; padding:16px; box-shadow:0 0 22px #9828f855; }
+    .st-panel input { background:#242137 !important; color:#ffffff !important; border:1px solid #62577f !important; }
+    .st-panel input::placeholder { color:#bcb5d2 !important; }
     .st-panel button[type=submit], .st-panel button[type=button] { background:linear-gradient(100deg,#f00078,#7014ff); color:white; }
     .st-google { background:#fff !important; color:#18132d !important; border:1px solid #b8a9df !important; }
     .st-load { width:38px; height:38px; border:3px solid #ffffff44; border-top-color:#ff30b5; border-radius:50%; animation:st-spin 1s linear infinite; }
