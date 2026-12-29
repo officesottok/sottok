@@ -155,37 +155,37 @@ function LoginPage() {
         )}
         Google দিয়ে চালিয়ে যান
       </Button>
-      <p className="mt-2 text-center text-[11px] text-slate-600">ফোনে থাকা Gmail অ্যাকাউন্ট বেছে নিন — প্রথমবারেই SOT TOK অ্যাকাউন্ট তৈরি হবে।</p>
+      <p className="mt-2 text-center text-[11px] text-[#c5c5d9]">ফোনে থাকা Gmail অ্যাকাউন্ট বেছে নিন — প্রথমবারেই SOT TOK অ্যাকাউন্ট তৈরি হবে।</p>
 
       <div className="my-6 flex items-center gap-3">
-        <div className="h-px flex-1 bg-slate-300" />
-        <span className="text-[11px] text-slate-600">অথবা</span>
-        <div className="h-px flex-1 bg-slate-300" />
+        <div className="h-px flex-1 bg-[#444656]" />
+        <span className="text-[11px] text-[#c5c5d9]">অথবা</span>
+        <div className="h-px flex-1 bg-[#444656]" />
       </div>
 
-      <div className="mb-4 flex rounded-full bg-slate-200 p-1">
-        <button onClick={() => { setTab("login"); setEmailCodeSent(false); }} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "login" ? "bg-white text-black" : "text-slate-600"}`}>Login</button>
-        <button onClick={() => setTab("signup")} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "signup" ? "bg-white text-black" : "text-slate-600"}`}>নতুন অ্যাকাউন্ট</button>
-        <button onClick={() => setTab("forgot")} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "forgot" ? "bg-white text-black" : "text-slate-600"}`}>ভুলে গেছি</button>
+      <div className="mb-4 flex rounded-full bg-[#292933] p-1">
+        <button onClick={() => { setTab("login"); setEmailCodeSent(false); }} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "login" ? "bg-[#ff3084] text-white" : "text-[#c5c5d9]"}`}>Login</button>
+        <button onClick={() => setTab("signup")} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "signup" ? "bg-[#ff3084] text-white" : "text-[#c5c5d9]"}`}>নতুন অ্যাকাউন্ট</button>
+        <button onClick={() => setTab("forgot")} className={`flex-1 rounded-full py-2 text-[13px] font-bold ${tab === "forgot" ? "bg-[#ff3084] text-white" : "text-[#c5c5d9]"}`}>ভুলে গেছি</button>
       </div>
 
       {tab === "signup" && (
-        <form onSubmit={handleSignUp} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <form onSubmit={handleSignUp} className="rounded-2xl border border-[#444656] bg-[#1f1f29] p-4 space-y-3">
           {!otpSent ? (
             <>
               <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="পুরো নাম" className={inputCls} />
               <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="তোমার আসল Gmail - example@gmail.com" type="email" className={inputCls} />
               <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" className={inputCls} />
               <input value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} type="password" placeholder="Confirm Password" className={inputCls} />
-              <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3 text-[15px] font-bold text-black disabled:opacity-70">
+              <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ff3084] py-3 text-[15px] font-bold text-white disabled:opacity-70">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />} OTP পাঠাও
               </button>
             </>
           ) : (
             <>
-              <p className="text-center text-[13px] text-slate-600">{email} এ OTP গেছে</p>
+              <p className="text-center text-[13px] text-[#c5c5d9]">{email} এ OTP গেছে</p>
               <input value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="৬ সংখ্যার OTP লিখুন" inputMode="numeric" className={inputCls} />
-              <button type="button" onClick={verifyOtp} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3 text-[15px] font-bold text-black disabled:opacity-70">
+              <button type="button" onClick={verifyOtp} disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ff3084] py-3 text-[15px] font-bold text-white disabled:opacity-70">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />} OTP দিয়ে অ্যাকাউন্ট খোলো
               </button>
             </>
@@ -194,31 +194,31 @@ function LoginPage() {
       )}
 
       {tab === "login" && (
-        <form onSubmit={emailCodeSent ? verifyLoginCode : sendLoginCode} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <form onSubmit={emailCodeSent ? verifyLoginCode : sendLoginCode} className="rounded-2xl border border-[#444656] bg-[#1f1f29] p-4 space-y-3">
           {!emailCodeSent ? <>
-            <p className="text-sm font-bold text-slate-800">পুরোনো আইডি — ইমেল OTP দিয়ে লগইন</p>
+            <p className="text-sm font-bold text-white">পুরোনো আইডি — ইমেল OTP দিয়ে লগইন</p>
             <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="আপনার ইমেল" type="email" required className={inputCls} />
-            <button type="submit" disabled={loading} className="w-full rounded-xl bg-gold py-3 font-bold text-black">ইমেলে ৬ সংখ্যার OTP পাঠান</button>
+            <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#ff3084] py-3 font-bold text-white">ইমেলে ৬ সংখ্যার OTP পাঠান</button>
           </> : <>
-            <p className="text-sm text-slate-700">{email} ইমেলের কোড লিখুন।</p>
+            <p className="text-sm text-[#e4e1ef]">{email} ইমেলের কোড লিখুন।</p>
             <input value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="৬ সংখ্যার OTP" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={inputCls} />
-            <button type="submit" disabled={loading} className="w-full rounded-xl bg-gold py-3 font-bold text-black">OTP দিয়ে লগইন</button>
-            <button type="button" disabled={loading} onClick={() => { setEmailCodeSent(false); setOtp(""); }} className="text-sm text-slate-700 underline">আবার কোড পাঠান / ইমেল বদলান</button>
+            <button type="submit" disabled={loading} className="w-full rounded-xl bg-[#ff3084] py-3 font-bold text-white">OTP দিয়ে লগইন</button>
+            <button type="button" disabled={loading} onClick={() => { setEmailCodeSent(false); setOtp(""); }} className="text-sm text-[#e4e1ef] underline">আবার কোড পাঠান / ইমেল বদলান</button>
           </>}
         </form>
       )}
       {tab === "forgot" && (
-        <form onSubmit={handleForgot} className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-          <p className="text-[13px] text-slate-600">তোমার Gmail লিখো, ওই Gmail এ নতুন Password এর লিংক / OTP যাবে।</p>
+        <form onSubmit={handleForgot} className="rounded-2xl border border-[#444656] bg-[#1f1f29] p-4 space-y-3">
+          <p className="text-[13px] text-[#c5c5d9]">তোমার Gmail লিখো, ওই Gmail এ নতুন Password এর লিংক / OTP যাবে।</p>
           <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="তোমার Gmail" type="email" className={inputCls} />
-          <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold py-3 text-[15px] font-bold text-black disabled:opacity-70">
+          <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ff3084] py-3 text-[15px] font-bold text-white disabled:opacity-70">
             {loading && <Loader2 className="h-4 w-4 animate-spin" />} OTP / Link পাঠাও
           </button>
         </form>
       )}
 
       </div>
-      <p className="mt-8 text-center text-[11px] text-slate-600">
+      <p className="mt-8 text-center text-[11px] text-[#c5c5d9]">
         <Link to="/login" className="underline-offset-2 hover:underline">Privacy Policy</Link> • <Link to="/login" className="underline-offset-2 hover:underline">Terms of Service</Link>
       </p>
     </div>
