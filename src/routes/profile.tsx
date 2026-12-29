@@ -142,7 +142,7 @@ function ProfilePage() {
 
   if (!showDashboard) {
     return (
-      <div className="mx-auto max-w-[420px] bg-white text-black min-h-screen pb-10">
+      <div className="mx-auto max-w-[420px] bg-[#13121c] text-white min-h-screen pb-10">
         {/* লুকানো ফাইল ইনপুট */}
         <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={changeAvatar} />
         <input ref={coverInput} type="file" accept="image/*" className="hidden" onChange={changeCover} />
@@ -153,21 +153,21 @@ function ProfilePage() {
           <span className="absolute bottom-2 right-2 bg-black/60 text-white px-2 py-1 rounded-full text-[11px]">📷 Cover বদলাতে চাপ দাও</span>
           <div className="absolute left-1/2 -translate-x-1/2 -bottom-14">
             {/* DP - চাপ দিলে বদলাবে */}
-            <img src={displayAvatar} onClick={() => avatarInput.current?.click()} className="h-[130px] w-[130px] rounded-full object-cover border-4 border-white cursor-pointer" alt="profile" />
+            <img src={displayAvatar} onClick={() => avatarInput.current?.click()} className="h-[130px] w-[130px] rounded-full object-cover border-4 border-[#ff3084] cursor-pointer" alt="profile" />
             <span className="absolute bottom-1 right-1 bg-white h-7 w-7 rounded-full flex items-center justify-center text-[12px] shadow">📷</span>
           </div>
         </div>
 
-        <p className="text-center text-[13px] text-blue-500 mt-16">Drop a thought...</p>
+        <p className="text-center text-[13px] text-[#ff3084] mt-16">Drop a thought...</p>
         <h1 className="text-center text-[24px] font-bold mt-2">{displayName} ✓</h1>
-        <p className="text-center text-zinc-500 text-[13px]">@{displayId}</p>
+        <p className="text-center text-[#c5c5d9] text-[13px]">@{displayId}</p>
         <p className="text-center font-bold text-[14px] mt-1">{profile?.followers_count || 0} followers · {profile?.following_count || 0} following</p>
         <p className="text-center text-[14px] px-6 mt-2">{displayBio}</p>
 
         <div className="flex gap-2 px-4 mt-4">
-          <button onClick={() => setShowDashboard(true)} className="flex-1 bg-[#1877F2] text-white py-2.5 rounded-lg font-bold text-[15px]">📊 Dashboard</button>
-          <button onClick={() => navigate({ to: "/create" })} className="flex-1 bg-zinc-200 py-2.5 rounded-lg font-bold text-[15px]">+ Create</button>
-          <button onClick={() => setShowEdit(true)} className="bg-zinc-200 px-3 rounded-lg">✏️</button>
+          <button onClick={() => setShowDashboard(true)} className="flex-1 bg-[#de056d] text-white py-2.5 rounded-lg font-bold text-[15px]">📊 Dashboard</button>
+          <button onClick={() => navigate({ to: "/create" })} className="flex-1 bg-[#292933] text-white py-2.5 rounded-lg font-bold text-[15px]">+ Create</button>
+          <button onClick={() => setShowEdit(true)} className="bg-[#292933] text-white px-3 rounded-lg">✏️</button>
         </div>
 
         <div className="mx-4 mt-4 bg-black text-white rounded-2xl p-4">
