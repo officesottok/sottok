@@ -176,7 +176,7 @@ function FeedPage() {
     }
   };
 
-  const baseItems = useMemo(() => { const rows = (data?.pages ?? []).flat(); return rows.length ? rows : demoVideos; }, [data]);
+  const baseItems = useMemo(() => { const rows = (data?.pages ?? []).flat(); return rows; }, [data]);
   const items = useMemo(() => baseItems.filter((i) => tab === "foryou" || (!!i.userId && followSet.has(i.userId))).map((i) => ({ ...i, likes: Math.max(0, i.likes + (likeDelta[i.id] ?? 0)) })), [baseItems, likeDelta, tab, followSet]);
   useEffect(() => { const ids = baseItems.map((i) => i.id).filter((id) => !id.startsWith("demo-")); if (!user || !ids.length) return; let alive = true; void fetchMyLikes(ids, user.id).then((s) => alive && setLikedIds(s)); return () => { alive = false; }; }, [baseItems, user]);
   useEffect(() => { const ids = [...new Set(baseItems.map((i) => i.userId).filter((x): x is string => !!x))]; if (!user || !ids.length) return; void fetchFollowingSet(user.id, ids).then(setFollowSet); }, [baseItems, user]);
