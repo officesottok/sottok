@@ -92,7 +92,7 @@ function FeedPage() {
   const [followSet, setFollowSet] = useState<Set<string>>(new Set());
   const scrollerRef = useRef<HTMLDivElement>(null);
 
-  // --- NEW: Instagram Camera + Vigo Beauty + দাঁত ---
+  // --- NEW: SOT TOK Camera + SOT TOK Beauty + দাঁত ---
   const [showCam, setShowCam] = useState(false);
   const [showPost, setShowPost] = useState(false);
   const [camMode, setCamMode] = useState<"POST"|"REEL"|"STORY">("REEL");
@@ -211,7 +211,7 @@ function FeedPage() {
       {/* 🎁 CATCH CARD - শুধু তোমার ভিডিওতে */}
       {showCatch && <div onClick={async () => { const code = "SOT-" + Math.floor(10 + Math.random() * 90); await supabase.from("promo_codes").insert({ code, created_by: user?.id }); toast.success(`🎁 তুমি Code পেয়েছো: ${code} - Group এ বসাও`); setShowCatch(false); }} className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-yellow-400 text-black px-5 py-3 rounded-2xl font-black shadow-xl border-2 border-[#FF2E4D] text-center animate-bounce cursor-pointer">🎁 Catch করো! Promo Code জেতো!<br /><span className="text-[12px]">টাচ করলেই Code পাবে</span><button onClick={(e) => { e.stopPropagation(); setShowCatch(false); }} className="absolute -top-2 -right-2 bg-black text-white rounded-full h-6 w-6 text-[12px]">✕</button></div>}
 
-      {/* 📸 INSTAGRAM CAMERA */}
+      {/* 📸 SOT TOK CAMERA */}
       {showCam && <div className="fixed inset-0 z-50 bg-black text-white flex flex-col">
         <div className="flex justify-between p-3"><button onClick={() => setShowCam(false)}><X /></button><div className="flex gap-3 font-bold">{(["POST","REEL","STORY"] as any).map((m:any) => <button key={m} onClick={() => setCamMode(m)} className={camMode===m ? "border-b-2 border-white" : "text-white/50"}>{m}</button>)}</div><button onClick={() => setShowPost(true)}>Next ›</button></div>
         <div className="mx-auto w-full max-w-[340px] aspect-[9/16] bg-gray-900 rounded-2xl overflow-hidden relative"><video ref={camRef} className="w-full h-full object-cover" style={{ filter: camStyle }} playsInline muted autoPlay />{preview && <video src={preview} className="absolute inset-0 w-full h-full object-cover" controls />}{rec && <p className="absolute top-2 left-1/2 -translate-x-1/2 bg-red-600 px-3 py-1 rounded-full text-[12px]">🔴 REC {recTime}s</p>}<p className="absolute bottom-2 left-2 bg-white/90 text-[#FF2E4D] px-2 rounded-full font-black text-[13px]">SOT TOK 👑</p></div>
@@ -224,7 +224,7 @@ function FeedPage() {
       {/* ✨ POST */}
       {showPost && <div className="fixed inset-0 z-[60] bg-white text-black p-4 overflow-y-auto"><div className="flex justify-between"><button onClick={()=>setShowPost(false)}>‹</button><b>New Post ✨</b><button onClick={()=>{ setShowPost(false); setShowCam(false); }}>✕</button></div>{preview && <video src={preview} className="w-full max-w-[280px] aspect-[9/16] object-cover rounded-2xl mx-auto mt-2" style={{ filter: camStyle }} controls />}<textarea value={cap} onChange={(e)=>setCap(e.target.value)} placeholder="Caption লেখো... #SotTok #Love" className="w-full p-3 border-b mt-2" /><div className="flex gap-2 mt-2"><button onClick={()=>setPostTo("feed")} className={`flex-1 py-2 rounded-full font-bold border ${postTo==="feed" ? "bg-black text-white" : "bg-gray-100"}`}>🏠 Feed</button><button onClick={()=>setPostTo("group")} className={`flex-1 py-2 rounded-full font-bold border ${postTo==="group" ? "bg-[#FF2E4D] text-white" : "bg-gray-100"}`}>👥 Group</button></div><button onClick={uploadPost} className="w-full bg-[#FF2E4D] text-white py-3 rounded-full font-bold mt-3">✨ Share - পোস্ট করো</button></div>}
 
-      {/* 👥 GROUP - Vigo 2019 + Promo + 600 Coin */}
+      {/* 👥 GROUP - SOT TOK + Promo + 600 Coin */}
       {showGroup && <div className="fixed inset-0 z-50 bg-white text-black overflow-y-auto pb-20">
         <div className="flex justify-between p-3"><b>👥 SOT TOK Groups</b><button onClick={()=>setShowGroup(false)}><X /></button></div>
         <div className="mx-3 bg-gray-50 rounded-2xl p-3 border space-y-2"><p className="font-bold text-[14px]">+ Create Group</p><p className="text-[12px] text-gray-500">🪙 তোমার Coin: {coin} • Group খুলতে 600 Coin / Promo Code লাগবে</p><input value={gName} onChange={(e)=>setGName(e.target.value)} placeholder="Group নাম" className="w-full bg-white border rounded-full px-4 py-2" /><input value={gBio} onChange={(e)=>setGBio(e.target.value)} placeholder="Group Bio / নিয়ম" className="w-full bg-white border rounded-full px-4 py-2" /><div className="flex gap-2"><input value={promo} onChange={(e)=>setPromo(e.target.value)} placeholder="Promo Code - যেমন SOT-10" className="flex-1 bg-white border rounded-full px-4 py-2" /><button onClick={redeemPromo} className="bg-black text-white px-4 rounded-full text-[12px] font-bold flex items-center gap-1"><Gift className="h-4 w-4" /> Redeem</button></div>{hasPromo && <p className="text-green-600 text-[12px] font-bold">✅ Promo ঠিক আছে - এখন ফ্রি তে খুলবে!</p>}<button onClick={createGroup} className="w-full bg-[#FF2E4D] text-white py-2 rounded-full font-bold">{hasPromo ? "🎉 ফ্রি তে Group খোলো" : "600 Coin দিয়ে Group খোলো"}</button></div>
