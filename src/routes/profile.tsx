@@ -34,7 +34,7 @@ function ProfilePage() {
     if (!user) return;
     (async () => {
       const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-      if (data) { setProfile(data); setEditName(data.full_name || ""); setEditBio(data.bio || ""); setEditCity(data.city || ""); }
+      if (data) { setProfile(data); setEditName(data.full_name || ""); setEditBio(data.bio || ""); setEditCity(data.location || ""); }
       const { data: videos } = await supabase.from("videos").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
       if (videos) {
         setMyVideos(videos);
@@ -42,7 +42,7 @@ function ProfilePage() {
         const l = videos.reduce((s: number, x: any) => s + (x.likes || 0), 0);
         setMyViews(v); setMyLikes(l);
         setTasks(prev => ({ ...prev, posts: Math.min(videos.length, 10) }));
-        const coins = Math.floor(v / 10) + Math.floor(l / 2);
+        const coins = Number(data?.coins ?? 0);
         setMyCoins(coins); setMyDollars(coins / 10000);
       }
       const saved = localStorage.getItem(`sot_task_start_${user.id}`);
@@ -135,9 +135,9 @@ function ProfilePage() {
   // ===== পেন্সিল - নাম, Bio, শহর বদলানো =====
   const saveEdit = async () => {
     if (!user) return;
-    const { error } = await supabase.from("profiles").update({ full_name: editName, bio: editBio, city: editCity }).eq("id", user.id);
+    const { error } = await supabase.from("profiles").update({ full_name: editName, bio: editBio, location: editCity }).eq("id", user.id);
     if (error) { toast.error("প্রোফাইল সেভ হয়নি: " + error.message); return; }
-    setProfile((p: any) => ({ ...p, full_name: editName, bio: editBio, city: editCity }));
+    setProfile((p: any) => ({ ...p, full_name: editName, bio: editBio, location: editCity }));
     setShowEdit(false);
     toast.success("প্রোফাইল আপডেট হয়ে গেছে! ✅");
   };
