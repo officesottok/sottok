@@ -1,4 +1,1 @@
-Update feed.tsx, keep all old code same, change ALL 2017 to 2027 everywhere - title, Groups, watermark, UPI sottok2027@upi. Branding only SOT TOK 2027.
-ADD: Gmail login on open - Continue with Google, touch Gmail list, instant new account + auto SOT ID + unique Promo Code SOT-XXXX, login shows code 3 sec.
-ADD: Watermark full time - only SOT TOK name, Old Vigo style, video jotokkhon watermark totokkhon, upor "SOT TOK 👑 @username ID" niche "SOT TOK 2027 • @username • ID", burned in video. Profile DP change working, Group tap opens Group Page, top "বাঁকুড়া গ্রুপ" free Join, Group LIVE Vigo style, New Group 600 Coin / Promo / 4000 Taka UPI.
-ADD: Old Register Form - Name+Mobile+Gmail+Category, no error, Catch Card only @somnath___701 after 5s gives new code, Feed+Camera+Beauty+Teeth all same.
+Old same, 2017 to 2027, only SOT TOK 2027, Gmail login instant + Promo Code SOT-XXXX, full watermark SOT TOK 2027 + name + ID, DP change, Bankura Group free, Group LIVE, New Group 4000 Taka UPI, old form same.
