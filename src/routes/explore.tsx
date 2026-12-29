@@ -89,18 +89,18 @@ function ExplorePage() {
 
 
   return (
-    <PhoneShell className="bg-white">
+    <PhoneShell className="bg-[#13121c] text-[#e4e1ef]">
       <div className="px-4 pt-5">
         <form
           onSubmit={submitSearch}
-          className="flex items-center gap-2 rounded-full bg-neutral-100 px-4 py-2.5"
+          className="flex items-center gap-2 rounded-full bg-[#292933] px-4 py-2.5"
         >
-          <Search className="h-4 w-4 text-neutral-500" />
+          <Search className="h-4 w-4 text-[#c5c5d9]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="SOT ID বা নাম দিয়ে খুঁজুন"
-            className="w-full bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
+            className="w-full bg-transparent text-sm text-white outline-none placeholder:text-[#c5c5d9]"
           />
         </form>
 
