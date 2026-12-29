@@ -10,7 +10,7 @@ export type Gift = {
 /** The full SOT TOK gift catalog, ordered the way the gift panel shows it. */
 export const GIFTS: Gift[] = [
   { key: "rose", name: "Rose", price: 1, emoji: "🌹" },
-  { key: "tiktokstar", name: "TikTok Star", price: 5, emoji: "⭐" },
+  { key: "tiktokstar", name: "SOT TOK Star", price: 5, emoji: "⭐" },
   { key: "heart", name: "Heart", price: 10, emoji: "❤️" },
   { key: "diamond", name: "Diamond", price: 50, emoji: "💎" },
   { key: "crown", name: "Crown", price: 100, emoji: "👑" },
