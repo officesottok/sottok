@@ -8,7 +8,6 @@ import {
   Zap,
   ZapOff,
   SwitchCamera,
-  Gauge,
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -51,6 +50,7 @@ function CreatePage() {
   const [elapsed, setElapsed] = useState(0);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [speed, setSpeed] = useState(1);
   const [caption, setCaption] = useState("");
   const [uploading, setUploading] = useState(false);
 
@@ -146,6 +146,7 @@ function CreatePage() {
   };
 
   const pickFromGallery = (file: File) => {
+    if (!file.type.startsWith("video/")) { toast.error("ভিডিও ফাইল বেছে নিন।"); return; }
     setBlob(file);
     setPreviewUrl(URL.createObjectURL(file));
     stopStream();
@@ -198,7 +199,10 @@ function CreatePage() {
     }
   };
 
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+
   const reset = () => {
+    setMode("record");
     setBlob(null);
     setPreviewUrl(null);
     setCaption("");
@@ -217,7 +221,7 @@ function CreatePage() {
 
       {previewUrl ? (
         <div className="px-4 pt-5">
-          <video src={previewUrl} controls className="aspect-[9/16] w-full rounded-[24px] bg-black object-cover" />
+          <video src={previewUrl} controls playsInline onLoadedMetadata={(e) => { e.currentTarget.playbackRate = speed; }} className="aspect-[9/16] w-full rounded-[24px] bg-black object-cover" />
           <textarea
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
@@ -348,9 +352,7 @@ function CreatePage() {
                 }`}
               />
             </button>
-            <button aria-label="Speed" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10">
-              <Gauge className="h-5 w-5 text-white" />
-            </button>
+            <button onClick={() => { const speeds = [1, 1.5, 2, 0.5]; const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length]; setSpeed(next); toast(`Preview speed: ${next}x`); }} aria-label="Preview speed" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10"><span className="text-xs">{speed}x</span></button>
           </div>
         </>
       )}
