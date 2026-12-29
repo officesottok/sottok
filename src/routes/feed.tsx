@@ -56,18 +56,18 @@ function VideoCard({ item, muted, onToggleMute, active, liked, onToggleLike, com
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/40" />
       {rank && <div className="absolute left-4 top-16 z-10 rounded-full border border-amber-200/40 bg-black/55 px-3 py-1.5 text-[11px] font-extrabold text-amber-200 backdrop-blur-md">🏆 আজকের Top {rank}</div>}
       {muted && <span className="absolute right-3 top-14 rounded-full bg-black/50 px-3 py-1 text-[11px] text-white">Tap for sound</span>}
-      <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5">
+      <div className="absolute bottom-28 right-3 z-20 flex flex-col items-center gap-4">
         <div className="relative mb-1">
-          {item.sotId ? <Link to="/id/$sotId" params={{ sotId: item.sotId }} className="block h-12 w-12 rounded-full border-2 border-white bg-flame" /> : <div className="h-12 w-12 rounded-full border-2 border-white bg-flame" />}
+          {item.sotId ? <Link to="/id/$sotId" params={{ sotId: item.sotId }} className="block h-12 w-12 rounded-full border-2 border-white bg-flame" /> : <div className="h-12 w-12 rounded-full border-2 border-[#ff3084] bg-flame" />}
           {!isMe && <button onClick={onFollow} className={`absolute -bottom-2 left-1/2 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full ${followed ? "bg-white" : "bg-red-600"}`}>{followed ? <Check className="h-3.5 w-3.5 text-red-600" strokeWidth={3} /> : <Plus className="h-3.5 w-3.5 text-white" strokeWidth={3} />}</button>}
         </div>
-        <button onClick={onToggleLike} className="flex flex-col items-center gap-1"><Heart className={`h-8 w-8 ${liked ? "fill-red-500 text-red-500" : "text-white"}`} /><span className="text-[11px] text-white">{formatCompact(item.likes)}</span></button>
-        <button onClick={onOpenComments} className="flex flex-col items-center gap-1"><MessageCircle className="h-8 w-8 text-white" /><span className="text-[11px] text-white">{formatCompact(commentCount)}</span></button>
-        <button onClick={share} className="flex flex-col items-center gap-1"><Share2 className="h-8 w-8 text-white" /><span className="text-[11px] text-white">Share</span></button>
-        <button onClick={() => { toast("ডাউনলোড শুরু হয়েছে…"); void downloadVideo(item.url, `sottok-${item.id.slice(0, 8)}`); }} className="flex flex-col items-center gap-1"><Download className="h-8 w-8 text-white" /><span className="text-[11px] text-white">ডাউনলোড</span></button>
-        <button className="flex flex-col items-center gap-1"><Bookmark className="h-8 w-8 text-white" /><span className="text-[11px] text-white">Save</span></button>
+        <button onClick={onToggleLike} className="flex flex-col items-center gap-1"><Heart className={`h-7 w-7 ${liked ? "fill-[#ff2e4d] text-[#ff2e4d]" : "text-white"}`} /><span className="text-[11px] text-white">{formatCompact(item.likes)}</span></button>
+        <button onClick={onOpenComments} className="flex flex-col items-center gap-1"><MessageCircle className="h-7 w-7 text-white" /><span className="text-[11px] text-white">{formatCompact(commentCount)}</span></button>
+        <button onClick={share} className="flex flex-col items-center gap-1"><Share2 className="h-7 w-7 text-white" /><span className="text-[11px] text-white">Share</span></button>
+        <button onClick={() => { toast("ডাউনলোড শুরু হয়েছে…"); void downloadVideo(item.url, `sottok-${item.id.slice(0, 8)}`); }} className="flex flex-col items-center gap-1"><Download className="h-7 w-7 text-white" /><span className="text-[11px] text-white">ডাউনলোড</span></button>
+        <button className="flex flex-col items-center gap-1"><Bookmark className="h-7 w-7 text-white" /><span className="text-[11px] text-white">Save</span></button>
       </div>
-      <div className="absolute bottom-24 left-4 right-24">
+      <div className="absolute bottom-24 left-4 right-20 z-10">
         {item.sotId ? <Link to="/id/$sotId" params={{ sotId: item.sotId }} className="text-[15px] font-semibold text-white">{item.username}</Link> : <p className="text-[15px] font-semibold text-white">{item.username}</p>}
         <p className="text-[12px] text-white/70">{formatCompact(item.views)} views</p>
         <p className="mt-1 text-[13px] text-white">{item.caption}</p>
@@ -178,9 +178,9 @@ function FeedPage() {
   const onScroll = useCallback(() => { const el = scrollerRef.current; if (!el) return; const index = Math.round(el.scrollTop / el.clientHeight); setActiveIndex((prev) => (prev === index ? prev : index)); if (hasNextPage && !isFetchingNextPage && index >= items.length - 2) void fetchNextPage(); }, [fetchNextPage, hasNextPage, isFetchingNextPage, items.length]);
 
   return (
-    <div className="mx-auto w-full max-w-[420px] bg-black relative">
-      <div className="fixed left-1/2 top-0 z-40 flex w-full max-w-[420px] -translate-x-1/2 justify-center gap-6 pt-4">
-        <button onClick={() => setTab("following")} className={tab === "following" ? "text-[15px] font-bold text-white" : "text-[15px] text-white/60"}>Following</button>
+    <div className="mx-auto w-full max-w-[420px] bg-[#070710] relative">
+      <div className="fixed left-1/2 top-0 z-40 flex w-full max-w-[420px] -translate-x-1/2 items-center justify-center gap-5 bg-gradient-to-b from-black/55 to-transparent px-3 pb-3 pt-4">
+        <button onClick={() => setTab("following")} className={tab === "following" ? "border-b-2 border-[#ff3084] pb-1 text-[18px] font-extrabold text-white" : "pb-1 text-[18px] font-bold text-white/60"}>Following</button>
         <button onClick={() => setTab("foryou")} className={tab === "foryou" ? "text-[15px] font-bold text-white" : "text-[15px] text-white/60"}>For You</button>
         <button onClick={() => setShowGroup(true)} className="text-[15px] text-white/80 flex items-center gap-1"><Users className="h-4 w-4" /> Groups</button>
         <button onClick={openCam} className="text-[15px] font-bold text-white flex items-center gap-1"><Camera className="h-4 w-4" /> Camera</button>
