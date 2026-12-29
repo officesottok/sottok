@@ -41,7 +41,15 @@ function ProfilePage() {
         const v = videos.reduce((s: number, x: any) => s + (x.views || 0), 0);
         const l = videos.reduce((s: number, x: any) => s + (x.likes || 0), 0);
         setMyViews(v); setMyLikes(l);
-        setTasks(prev => ({ ...prev, posts: Math.min(videos.length, 10) }));
+        const weekStart = new Date();
+        weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+        weekStart.setHours(0, 0, 0, 0);
+        const weeklyPosts = videos.filter((x: any) => new Date(x.created_at) >= weekStart).length;
+        const { count: weeklyComments, error: commentError } = await supabase
+          .from("comments").select("id", { count: "exact", head: true })
+          .eq("user_id", user.id).gte("created_at", weekStart.toISOString());
+        if (commentError) toast.error("কমেন্টের হিসাব লোড হয়নি");
+        setTasks(prev => ({ ...prev, posts: Math.min(weeklyPosts, 10), comments: Math.min(weeklyComments ?? 0, 50) }));
         const coins = Number(data?.coins ?? 0);
         setMyCoins(coins); setMyDollars(coins / 10000);
       }
