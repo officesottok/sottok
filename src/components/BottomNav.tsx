@@ -2,13 +2,13 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Compass, Bell, User, Plus } from "lucide-react";
 
 const items = [
-  { to: "/feed", label: "হোম", Icon: Home },
-  { to: "/explore", label: "এক্সপ্লোরার", Icon: Compass },
+  { to: "/feed", label: "Home", Icon: Home },
+  { to: "/explore", label: "Discover", Icon: Compass },
 ] as const;
 
 const right = [
-  { to: "/activity", label: "ইনবক্স", Icon: Bell },
-  { to: "/profile", label: "প্রোফাইল", Icon: User },
+  { to: "/activity", label: "Inbox", Icon: Bell },
+  { to: "/profile", label: "Profile", Icon: User },
 ] as const;
 
 export function BottomNav({ onCamera }: { onCamera?: () => void }) {
@@ -20,7 +20,8 @@ export function BottomNav({ onCamera }: { onCamera?: () => void }) {
       <Link
         key={to}
         to={to}
-        className="flex flex-1 flex-col items-center justify-center gap-1 py-2"
+        aria-current={active ? "page" : undefined}
+        className="flex min-h-12 flex-1 flex-col items-center justify-center gap-1 py-2"
       >
         <Icon
           className={
@@ -35,7 +36,7 @@ export function BottomNav({ onCamera }: { onCamera?: () => void }) {
           className={
             active
               ? to === "/activity"
-                ? "text-[10px] text-gold"
+                ? "text-[11px] text-gold"
                 : "text-[10px] text-[#ff3084]"
               : "text-[10px] text-white/70"
           }
@@ -52,7 +53,7 @@ export function BottomNav({ onCamera }: { onCamera?: () => void }) {
       <Link
         onClick={onCamera ? (e) => { e.preventDefault(); onCamera(); } : undefined}
         to="/create"
-        aria-label="নতুন ভিডিও"
+        aria-label="Create video"
         className="mx-1 flex h-10 w-14 items-center justify-center rounded-2xl bg-gradient-to-r from-[#ff3084] to-[#ff2e4d]"
       >
         <Plus className="h-6 w-6 text-white" strokeWidth={3} />
