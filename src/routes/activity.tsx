@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Heart, MessageCircle, MessagesSquare, UserPlus, Mail } from "lucide-react";
+import { ArrowLeft, Heart, MessageCircle, MessagesSquare, UserPlus, Mail, Megaphone } from "lucide-react";
 import { BottomNav } from "@/components/BottomNav";
 import { PhoneShell } from "@/components/PhoneShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/engagement";
+import { UpdateNoticeComposer } from "@/components/UpdateNoticeComposer";
 import { notifText } from "@/lib/social";
 
 export const Route = createFileRoute("/activity")({
@@ -30,7 +31,7 @@ const tabs = [
   { k: "Followers", t: "follow" },
 ] as const;
 
-const icons = { like: Heart, comment: MessageCircle, follow: UserPlus, message: Mail } as const;
+const icons = { like: Heart, comment: MessageCircle, follow: UserPlus, message: Mail, app_update: Megaphone } as const;
 
 function ActivityPage() {
   const navigate = useNavigate();
@@ -85,6 +86,7 @@ function ActivityPage() {
         </Link>
       </header>
 
+      <UpdateNoticeComposer />
       <div className="mt-5 flex gap-6 border-b border-white/10 px-4">
         {tabs.map((t) => (
           <button
@@ -111,6 +113,7 @@ function ActivityPage() {
           {list.map((n) => {
             const Icon = icons[n.type as keyof typeof icons] ?? Heart;
             const go = () => {
+              if (n.type === "app_update") return;
               if (n.type === "message") navigate({ to: "/chat/$userId", params: { userId: n.actor_id } });
               else if (n.actor?.sottok_id) navigate({ to: "/id/$sotId", params: { sotId: n.actor.sottok_id } });
             };
@@ -122,7 +125,7 @@ function ActivityPage() {
                   </span>
                   <span className="flex-1">
                     <span className="text-[13px]">
-                      <b>@{n.actor?.username || "sottok"}</b> {notifText[n.type] ?? ""}
+                      {n.type === "app_update" ? <b>SOT TOK — অ্যাপ আপডেট</b> : <><b>@{n.actor?.username || "sottok"}</b> {notifText[n.type] ?? ""}</>}
                     </span>
                     {n.body && <span className="mt-0.5 block text-[12px] text-white/60 line-clamp-2">{n.body}</span>}
                     <span className="mt-0.5 block text-[11px] text-white/40">{timeAgo(n.created_at)}</span>
