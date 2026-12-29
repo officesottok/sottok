@@ -52,7 +52,7 @@ function VideoCard({ item, muted, onToggleMute, active, liked, onToggleLike, com
   async function share() { const url = `${window.location.origin}/feed`; try { if (navigator.share) await navigator.share({ title: "SOT TOK", text: item.caption, url }); else { await navigator.clipboard.writeText(url); toast.success("লিঙ্ক কপি হয়েছে"); } } catch {} }
   return (
     <section className="snap-item relative h-screen w-full">
-      <video ref={ref} src={active ? item.url : undefined} loop muted={muted} playsInline preload="none" onClick={onToggleMute} className="h-full w-full bg-black object-cover" />
+      <video ref={ref} src={active ? item.url : undefined} loop muted={muted} playsInline preload="metadata" onClick={onToggleMute} className="h-full w-full bg-black object-cover" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/40" />
       {rank && <div className="absolute left-4 top-16 z-10 rounded-full border border-amber-200/40 bg-black/55 px-3 py-1.5 text-[11px] font-extrabold text-amber-200 backdrop-blur-md">🏆 আজকের Top {rank}</div>}
       {muted && <span className="absolute right-3 top-14 rounded-full bg-black/50 px-3 py-1 text-[11px] text-white">Tap for sound</span>}
@@ -78,7 +78,6 @@ function VideoCard({ item, muted, onToggleMute, active, liked, onToggleLike, com
   );
 }
 function FeedPage() {
-  const queryClient = useQueryClient();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useFeed();
