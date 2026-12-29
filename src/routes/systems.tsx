@@ -55,9 +55,9 @@ function SystemsPage() {
   };
 
   return (
-    <PhoneShell className="bg-black text-white">
+    <PhoneShell className="bg-[#13121c] text-white">
       <header className="flex items-center gap-3 px-4 pt-5">
-        <LayoutGrid className="h-6 w-6 text-brand" />
+        <LayoutGrid className="h-6 w-6 text-[#ff3084]" />
         <h1 className="text-[18px] font-semibold">সমস্ত সিস্টেম</h1>
       </header>
       <p className="px-4 pt-1 text-[12px] text-white/45">SOT TOK অ্যাপের সব সিস্টেম এক জায়গায়</p>
@@ -66,7 +66,7 @@ function SystemsPage() {
         {cards.map((c) => {
           const content = (
             <>
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#512378] to-[#b71563]">
                 <c.Icon className="h-5 w-5 text-white" />
               </span>
               <span className="text-center text-[11px] leading-tight text-white/85">{c.label}</span>
