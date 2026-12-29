@@ -42,6 +42,8 @@ function CreatePage() {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const timerRef = useRef<number | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const processedRef = useRef<MediaStream | null>(null);
 
   const [mode, setMode] = useState<"record" | "gallery">("record");
   const [facing, setFacing] = useState<"user" | "environment">("user");
@@ -53,6 +55,17 @@ function CreatePage() {
   const [blob, setBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [speed, setSpeed] = useState(1);
+  const [filter, setFilter] = useState("none");
+  const [showFilters, setShowFilters] = useState(false);
+  const filters = [
+    { name: "Normal", css: "none" },
+    { name: "Bright", css: "brightness(1.15) saturate(1.1)" },
+    { name: "Warm", css: "sepia(.25) saturate(1.2)" },
+    { name: "Cool", css: "hue-rotate(18deg) saturate(.9)" },
+    { name: "Vintage", css: "sepia(.55) contrast(.9)" },
+    { name: "B&W", css: "grayscale(1)" },
+    { name: "Cinema", css: "contrast(1.2) saturate(.85)" },
+  ];
   const [caption, setCaption] = useState("");
   const [uploading, setUploading] = useState(false);
 
@@ -109,6 +122,9 @@ function CreatePage() {
 
   const stopRecording = useCallback(() => {
     recorderRef.current?.state === "recording" && recorderRef.current.stop();
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    processedRef.current?.getVideoTracks().forEach(t => t.stop());
+    processedRef.current = null;
     if (timerRef.current) window.clearInterval(timerRef.current);
     setRecording(false);
   }, []);
@@ -124,7 +140,29 @@ function CreatePage() {
       : MediaRecorder.isTypeSupported("video/webm")
         ? "video/webm"
         : "video/mp4";
-    const rec = new MediaRecorder(streamRef.current, { mimeType: mime });
+    const source = streamRef.current;
+    let recordingStream = source;
+    if (filter !== "none" && videoRef.current) {
+      const video = videoRef.current;
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth || 720;
+      canvas.height = video.videoHeight || 1280;
+      const ctx = canvas.getContext("2d");
+      if (!ctx || !canvas.captureStream) {
+        toast.error("এই ডিভাইসে ফিল্টারসহ রেকর্ডিং সমর্থিত নয়।");
+        return;
+      }
+      const draw = () => {
+        ctx.filter = filter;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        frameRef.current = requestAnimationFrame(draw);
+      };
+      draw();
+      recordingStream = canvas.captureStream(30);
+      source.getAudioTracks().forEach(t => recordingStream.addTrack(t));
+      processedRef.current = recordingStream;
+    }
+    const rec = new MediaRecorder(recordingStream, { mimeType: mime });
     recorderRef.current = rec;
     rec.ondataavailable = (e) => {
       if (e.data.size > 0) chunksRef.current.push(e.data);
@@ -294,7 +332,7 @@ function CreatePage() {
                 muted
                 playsInline
                 className="h-full w-full object-cover"
-                style={{ transform: facing === "user" ? "scaleX(-1)" : "none" }}
+                style={{ transform: facing === "user" ? "scaleX(-1)" : "none", filter }}
               />
             )}
 
@@ -322,6 +360,12 @@ function CreatePage() {
             )}
           </div>
 
+          <div className="mx-4 mt-3">
+            <button disabled={recording} onClick={() => setShowFilters(v => !v)} className="rounded-full bg-white/10 px-4 py-2 text-sm">✨ ফিল্টার</button>
+            {showFilters && <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
+              {filters.map(f => <button key={f.name} disabled={recording} onClick={() => setFilter(f.css)} className={`shrink-0 rounded-xl px-4 py-2 text-xs ${filter === f.css ? "bg-orange-500 text-white" : "bg-white/10"}`}>{f.name}</button>)}
+            </div>}
+          </div>
           <div className="mt-4 flex justify-center gap-2">
             {([15, 30] as const).map((s) => (
               <button
