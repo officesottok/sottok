@@ -79,6 +79,7 @@ function VideoCard({ item, muted, onToggleMute, active, liked, onToggleLike, com
 }
 function FeedPage() {
   const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useFeed();
   const [muted, setMuted] = useState(true);
