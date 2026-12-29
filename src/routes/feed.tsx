@@ -160,7 +160,7 @@ function FeedPage() {
   };
 
   const baseItems = useMemo(() => { const rows = (data?.pages ?? []).flat(); return rows.length ? rows : demoVideos; }, [data]);
-  const items = useMemo(() => baseItems.map((i) => ({ ...i, likes: Math.max(0, i.likes + (likeDelta[i.id] ?? 0)) })), [baseItems, likeDelta]);
+  const items = useMemo(() => baseItems.filter((i) => tab === "foryou" || (!!i.userId && followSet.has(i.userId))).map((i) => ({ ...i, likes: Math.max(0, i.likes + (likeDelta[i.id] ?? 0)) })), [baseItems, likeDelta, tab, followSet]);
   useEffect(() => { const ids = baseItems.map((i) => i.id).filter((id) => !id.startsWith("demo-")); if (!user || !ids.length) return; let alive = true; void fetchMyLikes(ids, user.id).then((s) => alive && setLikedIds(s)); return () => { alive = false; }; }, [baseItems, user]);
   useEffect(() => { const ids = [...new Set(baseItems.map((i) => i.userId).filter((x): x is string => !!x))]; if (!user || !ids.length) return; void fetchFollowingSet(user.id, ids).then(setFollowSet); }, [baseItems, user]);
   async function toggleFollow(other?: string) {
@@ -180,13 +180,13 @@ function FeedPage() {
   return (
     <div className="mx-auto w-full max-w-[420px] bg-[#070710] relative">
       <div className="fixed left-1/2 top-0 z-40 flex w-full max-w-[420px] -translate-x-1/2 items-center justify-center gap-5 bg-gradient-to-b from-black/55 to-transparent px-3 pb-3 pt-4">
-        <button onClick={() => setTab("following")} className={tab === "following" ? "border-b-2 border-[#ff3084] pb-1 text-[18px] font-extrabold text-white" : "pb-1 text-[18px] font-bold text-white/60"}>Following</button>
-        <button onClick={() => setTab("foryou")} className={tab === "foryou" ? "text-[15px] font-bold text-white" : "text-[15px] text-white/60"}>For You</button>
+        <button onClick={() => { setTab("following"); setActiveIndex(0); scrollerRef.current?.scrollTo(0, 0); }} className={tab === "following" ? "border-b-2 border-[#ff3084] pb-1 text-[18px] font-extrabold text-white" : "pb-1 text-[18px] font-bold text-white/60"}>Following</button>
+        <button onClick={() => { setTab("foryou"); setActiveIndex(0); scrollerRef.current?.scrollTo(0, 0); }} className={tab === "foryou" ? "text-[15px] font-bold text-white" : "text-[15px] text-white/60"}>For You</button>
         <button onClick={() => setShowGroup(true)} className="text-[15px] text-white/80 flex items-center gap-1"><Users className="h-4 w-4" /> Groups</button>
         <button onClick={openCam} className="text-[15px] font-bold text-white flex items-center gap-1"><Camera className="h-4 w-4" /> Camera</button>
       </div>
       <div ref={scrollerRef} onScroll={onScroll} className="snap-feed no-scrollbar h-screen overflow-y-scroll">
-        {isLoading ? <div className="flex h-screen items-center justify-center text-white/50">লোড হচ্ছে…</div> : items.map((item, i) => <VideoCard key={item.id} item={item} active={i === activeIndex} muted={muted} onToggleMute={() => setMuted((m) => !m)} liked={likedIds.has(item.id)} onToggleLike={() => void toggleLike(item.id)} commentCount={Math.max(0, item.comments + (commentDelta[item.id] ?? 0))} onOpenComments={() => setOpenComments(item.id)} followed={!!item.userId && followSet.has(item.userId)} onFollow={() => void toggleFollow(item.userId)} isMe={!!user && item.userId === user.id} rank={i < 3 ? i + 1 : undefined} />)}
+        {isLoading ? <div className="flex h-screen items-center justify-center text-white/50">লোড হচ্ছে…</div> : tab === "following" && items.length === 0 ? <div className="flex h-screen items-center justify-center px-8 text-center text-white/70">এখনও কোনো ফলো করা অ্যাকাউন্টের ভিডিও নেই। For You থেকে কাউকে ফলো করুন।</div> : items.map((item, i) => <VideoCard key={item.id} item={item} active={i === activeIndex} muted={muted} onToggleMute={() => setMuted((m) => !m)} liked={likedIds.has(item.id)} onToggleLike={() => void toggleLike(item.id)} commentCount={Math.max(0, item.comments + (commentDelta[item.id] ?? 0))} onOpenComments={() => setOpenComments(item.id)} followed={!!item.userId && followSet.has(item.userId)} onFollow={() => void toggleFollow(item.userId)} isMe={!!user && item.userId === user.id} rank={i < 3 ? i + 1 : undefined} />)}
       </div>
       {openComments && <CommentsSheet videoId={openComments} open onClose={() => setOpenComments(null)} onCountChange={(delta) => setCommentDelta((d) => ({ ...d, [openComments]: (d[openComments] ?? 0) + delta }))} />}
 
