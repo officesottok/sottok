@@ -179,6 +179,8 @@ function CreatePage() {
       .insert({
         user_id: user.id,
         caption,
+        visibility: "public",
+        is_deleted: false,
         video_url: publicVideo.publicUrl,
       })
       .select("id")
