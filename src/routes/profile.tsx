@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { VideoModal } from "@/components/VideoModal";
+import { WalletCard } from "@/components/WalletCard";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
 
@@ -134,7 +135,8 @@ function ProfilePage() {
   // ===== পেন্সিল - নাম, Bio, শহর বদলানো =====
   const saveEdit = async () => {
     if (!user) return;
-    await supabase.from("profiles").update({ full_name: editName, bio: editBio, city: editCity }).eq("id", user.id);
+    const { error } = await supabase.from("profiles").update({ full_name: editName, bio: editBio, city: editCity }).eq("id", user.id);
+    if (error) { toast.error("প্রোফাইল সেভ হয়নি: " + error.message); return; }
     setProfile((p: any) => ({ ...p, full_name: editName, bio: editBio, city: editCity }));
     setShowEdit(false);
     toast.success("প্রোফাইল আপডেট হয়ে গেছে! ✅");
@@ -178,6 +180,8 @@ function ProfilePage() {
             <div className="flex-1 bg-zinc-800 rounded-xl p-3 text-center"><p className="text-[11px] text-white/60">ডলার</p><p className="font-bold text-green-400">💵 ${myDollars.toFixed(4)}</p></div>
           </div>
         </div>
+
+        <div className="px-4"><WalletCard userId={user.id} coins={myCoins} /></div>
 
         <div className="px-4 mt-4">
           <b>আমার ভিডিও ({myVideos.length})</b>
