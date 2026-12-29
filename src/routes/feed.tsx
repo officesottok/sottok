@@ -235,4 +235,4 @@ function FeedPage() {
       <BottomNav onCamera={openCam} />
     </div>
   );
-} Old same, 2017 to 2027, only SOT TOK 2027, Gmail login instant + Promo Code SOT-XXXX, full watermark SOT TOK 2027 + name + ID, DP change, Bankura Group free, Group LIVE, New Group 4000 Taka UPI, old form same.
+}
