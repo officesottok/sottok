@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { PhoneShell } from "@/components/PhoneShell";
 import { BottomNav } from "@/components/BottomNav";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { awardVideoCoins } from "@/lib/coins";
 
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/create")({
 
 function CreatePage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -186,6 +188,8 @@ function CreatePage() {
       toast.error("পোস্ট করা যায়নি: " + error.message);
       return;
     }
+    // Refresh cached feed data after a confirmed post.
+    await queryClient.invalidateQueries({ queryKey: ["feed"] });
     toast.success("ভিডিও পোস্ট হয়েছে!");
     // A reward failure must not prevent the already published video from appearing.
     navigate({ to: "/feed" });
