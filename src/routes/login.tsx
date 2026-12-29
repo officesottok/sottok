@@ -19,7 +19,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [tab, setTab] = useState<"login" | "signup" | "forgot">("login");
   const [googleLoading, setGoogleLoading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -32,8 +32,8 @@ function LoginPage() {
   const [emailCodeSent, setEmailCodeSent] = useState(false);
 
   useEffect(() => {
-    if (user) navigate({ to: "/feed" });
-  }, [user, navigate]);
+    if (!authLoading && user) void navigate({ to: "/feed" });
+  }, [authLoading, user, navigate]);
 
   // GOOGLE - সবাই Google দিয়ে Sign Up করতে পারবে
   const signInGoogle = async () => {

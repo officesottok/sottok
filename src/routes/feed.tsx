@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { downloadVideo, fetchFollowingSet, setFollow } from "@/lib/social";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, MessageCircle, Share2, Bookmark, Plus, Music2, Check, Download, X, Camera, Users, Gift } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,7 +52,7 @@ function VideoCard({ item, muted, onToggleMute, active, liked, onToggleLike, com
   async function share() { const url = `${window.location.origin}/feed`; try { if (navigator.share) await navigator.share({ title: "SOT TOK", text: item.caption, url }); else { await navigator.clipboard.writeText(url); toast.success("লিঙ্ক কপি হয়েছে"); } } catch {} }
   return (
     <section className="snap-item relative h-screen w-full">
-      <video ref={ref} src={active ? item.url : undefined} loop muted={muted} playsInline preload="none" onClick={onToggleMute} className="h-full w-full bg-black object-cover" />
+      <video ref={ref} src={active ? item.url : undefined} loop muted={muted} playsInline preload="metadata" onClick={onToggleMute} className="h-full w-full bg-black object-cover" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/40" />
       {rank && <div className="absolute left-4 top-16 z-10 rounded-full border border-amber-200/40 bg-black/55 px-3 py-1.5 text-[11px] font-extrabold text-amber-200 backdrop-blur-md">🏆 আজকের Top {rank}</div>}
       {muted && <span className="absolute right-3 top-14 rounded-full bg-black/50 px-3 py-1 text-[11px] text-white">Tap for sound</span>}
@@ -78,6 +78,7 @@ function VideoCard({ item, muted, onToggleMute, active, liked, onToggleLike, com
   );
 }
 function FeedPage() {
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useFeed();
   const [muted, setMuted] = useState(true);
@@ -90,7 +91,7 @@ function FeedPage() {
   const [followSet, setFollowSet] = useState<Set<string>>(new Set());
   const scrollerRef = useRef<HTMLDivElement>(null);
 
-  // --- NEW: Instagram Camera + Vigo Beauty + দাঁত ---
+  // --- NEW: SOT TOK Camera + SOT TOK Beauty + দাঁত ---
   const [showCam, setShowCam] = useState(false);
   const [showPost, setShowPost] = useState(false);
   const [camMode, setCamMode] = useState<"POST"|"REEL"|"STORY">("REEL");
@@ -148,18 +149,34 @@ function FeedPage() {
     loadGroups(); toast.success(has ? "Group ছেড়ে দিয়েছো" : "Group এ Join হয়ে গেছো ❤️");
   };
   const uploadPost = async () => {
-    if (!user) return toast.error("লগইন করো");
-    if (!preview) return toast.error("আগে ভিডিও / ছবি বাছো");
+    if (!user) { toast.error("পোস্ট করতে লগইন করুন"); return; }
+    if (!preview) { toast.error("আগে ভিডিও বাছুন"); return; }
     try {
-      const r = await fetch(preview); const b = await r.blob(); const f = new File([b], "v.mp4", { type: "video/mp4" });
-      const nm = user.id + "/" + Date.now() + ".mp4"; await supabase.storage.from("videos").upload(nm, f);
-      const d: any = supabase.storage.from("videos").getPublicUrl(nm);
-      await supabase.from("videos").insert({ user_id: user.id, video_url: d.data.publicUrl, caption: cap || "SOT TOK", visibility: "public" });
-      toast.success("পোস্ট হয়ে গেছে ❤️"); setShowPost(false); setShowCam(false); setPreview(""); setCap("");
-    } catch { toast.error("আবার চেষ্টা করো"); }
+      const response = await fetch(preview);
+      if (!response.ok) throw new Error("ভিডিও পড়া যায়নি");
+      const blob = await response.blob();
+      if (!blob.type.startsWith("video/")) {
+        toast.error("ভিডিও পোস্টের জন্য একটি ভিডিও বাছুন");
+        return;
+      }
+      const ext = blob.type.includes("webm") ? "webm" : blob.type.includes("quicktime") ? "mov" : "mp4";
+      const path = user.id + "/" + crypto.randomUUID() + "." + ext;
+      const { error: uploadError } = await supabase.storage.from("videos").upload(path, blob, { contentType: blob.type });
+      if (uploadError) throw uploadError;
+      const { data: url } = supabase.storage.from("videos").getPublicUrl(path);
+      const { error: postError } = await supabase.from("videos").insert({
+        user_id: user.id, video_url: url.publicUrl, caption: cap || "SOT TOK", visibility: "public"
+      });
+      if (postError) throw postError;
+      await queryClient.invalidateQueries({ queryKey: ["feed"] });
+      toast.success("পোস্ট হয়ে গেছে");
+      setShowPost(false); setShowCam(false); setPreview(""); setCap("");
+    } catch {
+      toast.error("পোস্ট করা যায়নি। আবার চেষ্টা করুন।");
+    }
   };
 
-  const baseItems = useMemo(() => { const rows = (data?.pages ?? []).flat(); return rows.length ? rows : demoVideos; }, [data]);
+  const baseItems = useMemo(() => { const rows = (data?.pages ?? []).flat(); return rows; }, [data]);
   const items = useMemo(() => baseItems.filter((i) => tab === "foryou" || (!!i.userId && followSet.has(i.userId))).map((i) => ({ ...i, likes: Math.max(0, i.likes + (likeDelta[i.id] ?? 0)) })), [baseItems, likeDelta, tab, followSet]);
   useEffect(() => { const ids = baseItems.map((i) => i.id).filter((id) => !id.startsWith("demo-")); if (!user || !ids.length) return; let alive = true; void fetchMyLikes(ids, user.id).then((s) => alive && setLikedIds(s)); return () => { alive = false; }; }, [baseItems, user]);
   useEffect(() => { const ids = [...new Set(baseItems.map((i) => i.userId).filter((x): x is string => !!x))]; if (!user || !ids.length) return; void fetchFollowingSet(user.id, ids).then(setFollowSet); }, [baseItems, user]);
@@ -193,25 +210,25 @@ function FeedPage() {
       {/* 🎁 CATCH CARD - শুধু তোমার ভিডিওতে */}
       {showCatch && <div onClick={async () => { const code = "SOT-" + Math.floor(10 + Math.random() * 90); await supabase.from("promo_codes").insert({ code, created_by: user?.id }); toast.success(`🎁 তুমি Code পেয়েছো: ${code} - Group এ বসাও`); setShowCatch(false); }} className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-yellow-400 text-black px-5 py-3 rounded-2xl font-black shadow-xl border-2 border-[#FF2E4D] text-center animate-bounce cursor-pointer">🎁 Catch করো! Promo Code জেতো!<br /><span className="text-[12px]">টাচ করলেই Code পাবে</span><button onClick={(e) => { e.stopPropagation(); setShowCatch(false); }} className="absolute -top-2 -right-2 bg-black text-white rounded-full h-6 w-6 text-[12px]">✕</button></div>}
 
-      {/* 📸 INSTAGRAM CAMERA */}
+      {/* 📸 SOT TOK CAMERA */}
       {showCam && <div className="fixed inset-0 z-50 bg-black text-white flex flex-col">
         <div className="flex justify-between p-3"><button onClick={() => setShowCam(false)}><X /></button><div className="flex gap-3 font-bold">{(["POST","REEL","STORY"] as any).map((m:any) => <button key={m} onClick={() => setCamMode(m)} className={camMode===m ? "border-b-2 border-white" : "text-white/50"}>{m}</button>)}</div><button onClick={() => setShowPost(true)}>Next ›</button></div>
         <div className="mx-auto w-full max-w-[340px] aspect-[9/16] bg-gray-900 rounded-2xl overflow-hidden relative"><video ref={camRef} className="w-full h-full object-cover" style={{ filter: camStyle }} playsInline muted autoPlay />{preview && <video src={preview} className="absolute inset-0 w-full h-full object-cover" controls />}{rec && <p className="absolute top-2 left-1/2 -translate-x-1/2 bg-red-600 px-3 py-1 rounded-full text-[12px]">🔴 REC {recTime}s</p>}<p className="absolute bottom-2 left-2 bg-white/90 text-[#FF2E4D] px-2 rounded-full font-black text-[13px]">SOT TOK 👑</p></div>
-        <div className="flex gap-2 px-3 mt-2 overflow-x-auto">{["Original","Beauty","B&W","Pink","Golden","Vigo"].map((f) => <button key={f} onClick={() => setCamFilter(f)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap ${camFilter===f ? "bg-[#FF2E4D]" : "bg-white/20"}`}>{f}</button>)}</div>
+        <div className="flex gap-2 px-3 mt-2 overflow-x-auto">{["Original","Beauty","B&W","Pink","Golden","SOT TOK"].map((f) => <button key={f} onClick={() => setCamFilter(f)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap ${camFilter===f ? "bg-[#FF2E4D]" : "bg-white/20"}`}>{f}</button>)}</div>
         <div className="mx-3 mt-2 bg-white text-black rounded-2xl p-3 space-y-1"><p className="text-[12px] font-bold">✨ Beauty: {beauty}</p><input type="range" min="0" max="100" value={beauty} onChange={(e)=>setBeauty(Number(e.target.value))} className="w-full accent-[#FF2E4D]" /><p className="text-[12px] font-bold">😁 দাঁত সাদা: {teeth}</p><input type="range" min="0" max="100" value={teeth} onChange={(e)=>setTeeth(Number(e.target.value))} className="w-full accent-[#FF2E4D]" /></div>
         <div className="flex justify-around items-center mt-3"><label className="h-10 w-10 rounded-lg bg-white/20 flex items-center justify-center cursor-pointer">🖼️<input type="file" accept="video/*,image/*" className="hidden" onChange={(e:any)=>{ const f=e.target.files?.[0]; if(f) setPreview(URL.createObjectURL(f)); }} /></label><button onMouseDown={()=>{ setRec(true); setRecTime(0); }} onMouseUp={()=>{ setRec(false); setShowPost(true); }} onClick={()=>{ if(camMode==="POST") setShowPost(true); }} className="h-[68px] w-[68px] rounded-full border-4 border-white bg-[#FF2E4D]">{rec ? "⏹️" : ""}</button><button onClick={()=>toast("ক্যামেরা উল্টানো হয়েছে")} className="h-10 w-10 rounded-full bg-white/20 text-[20px]">🔄</button></div>
-        <p className="text-center text-[11px] text-white/60 mt-1">টাচ = ছবি • চেপে ধরো = ভিডিও • Instagram Style</p>
+        <p className="text-center text-[11px] text-white/60 mt-1">টাচ = ছবি • চেপে ধরো = ভিডিও • SOT TOK</p>
       </div>}
 
       {/* ✨ POST */}
       {showPost && <div className="fixed inset-0 z-[60] bg-white text-black p-4 overflow-y-auto"><div className="flex justify-between"><button onClick={()=>setShowPost(false)}>‹</button><b>New Post ✨</b><button onClick={()=>{ setShowPost(false); setShowCam(false); }}>✕</button></div>{preview && <video src={preview} className="w-full max-w-[280px] aspect-[9/16] object-cover rounded-2xl mx-auto mt-2" style={{ filter: camStyle }} controls />}<textarea value={cap} onChange={(e)=>setCap(e.target.value)} placeholder="Caption লেখো... #SotTok #Love" className="w-full p-3 border-b mt-2" /><div className="flex gap-2 mt-2"><button onClick={()=>setPostTo("feed")} className={`flex-1 py-2 rounded-full font-bold border ${postTo==="feed" ? "bg-black text-white" : "bg-gray-100"}`}>🏠 Feed</button><button onClick={()=>setPostTo("group")} className={`flex-1 py-2 rounded-full font-bold border ${postTo==="group" ? "bg-[#FF2E4D] text-white" : "bg-gray-100"}`}>👥 Group</button></div><button onClick={uploadPost} className="w-full bg-[#FF2E4D] text-white py-3 rounded-full font-bold mt-3">✨ Share - পোস্ট করো</button></div>}
 
-      {/* 👥 GROUP - Vigo 2019 + Promo + 600 Coin */}
+      {/* 👥 GROUP - SOT TOK + Promo + 600 Coin */}
       {showGroup && <div className="fixed inset-0 z-50 bg-white text-black overflow-y-auto pb-20">
-        <div className="flex justify-between p-3"><b>👥 Groups - Vigo 2019</b><button onClick={()=>setShowGroup(false)}><X /></button></div>
+        <div className="flex justify-between p-3"><b>👥 SOT TOK Groups</b><button onClick={()=>setShowGroup(false)}><X /></button></div>
         <div className="mx-3 bg-gray-50 rounded-2xl p-3 border space-y-2"><p className="font-bold text-[14px]">+ Create Group</p><p className="text-[12px] text-gray-500">🪙 তোমার Coin: {coin} • Group খুলতে 600 Coin / Promo Code লাগবে</p><input value={gName} onChange={(e)=>setGName(e.target.value)} placeholder="Group নাম" className="w-full bg-white border rounded-full px-4 py-2" /><input value={gBio} onChange={(e)=>setGBio(e.target.value)} placeholder="Group Bio / নিয়ম" className="w-full bg-white border rounded-full px-4 py-2" /><div className="flex gap-2"><input value={promo} onChange={(e)=>setPromo(e.target.value)} placeholder="Promo Code - যেমন SOT-10" className="flex-1 bg-white border rounded-full px-4 py-2" /><button onClick={redeemPromo} className="bg-black text-white px-4 rounded-full text-[12px] font-bold flex items-center gap-1"><Gift className="h-4 w-4" /> Redeem</button></div>{hasPromo && <p className="text-green-600 text-[12px] font-bold">✅ Promo ঠিক আছে - এখন ফ্রি তে খুলবে!</p>}<button onClick={createGroup} className="w-full bg-[#FF2E4D] text-white py-2 rounded-full font-bold">{hasPromo ? "🎉 ফ্রি তে Group খোলো" : "600 Coin দিয়ে Group খোলো"}</button></div>
         <p className="px-3 mt-3 font-bold text-[14px]">সব Group - {groups.length}টা</p>
-        {groups.map((g:any) => <div key={g.id} className="flex gap-3 p-3 border-b"><img src={g.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(g.name)}&background=FF2E4D&color=fff`} className="h-14 w-14 rounded-full object-cover border-2 border-[#FF2E4D]" alt="" /><div className="flex-1"><p className="font-bold">{g.name} {g.owner_id===user?.id ? "👑" : ""}</p><p className="text-[12px] text-gray-500">{g.bio || "Vigo Group"}</p><p className="text-[12px] text-gray-500">👥 {gMembers.filter((x:any)=>x.group_id===g.id).length} Member</p></div><button onClick={()=>joinGroup(g.id)} className="bg-[#FF2E4D] text-white px-4 h-[30px] mt-3 rounded-full text-[12px] font-bold">{myGroups.includes(g.id) ? "✓ Joined" : "+ Join"}</button></div>)}
+        {groups.map((g:any) => <div key={g.id} className="flex gap-3 p-3 border-b"><img src={g.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(g.name)}&background=FF2E4D&color=fff`} className="h-14 w-14 rounded-full object-cover border-2 border-[#FF2E4D]" alt="" /><div className="flex-1"><p className="font-bold">{g.name} {g.owner_id===user?.id ? "👑" : ""}</p><p className="text-[12px] text-gray-500">{g.bio || "SOT TOK Group"}</p><p className="text-[12px] text-gray-500">👥 {gMembers.filter((x:any)=>x.group_id===g.id).length} Member</p></div><button onClick={()=>joinGroup(g.id)} className="bg-[#FF2E4D] text-white px-4 h-[30px] mt-3 rounded-full text-[12px] font-bold">{myGroups.includes(g.id) ? "✓ Joined" : "+ Join"}</button></div>)}
         {groups.length===0 && <p className="p-3 text-center text-gray-500 text-[13px]">এখনো Group নাই - তুমি প্রথম Group খোলো ❤️</p>}
       </div>}
 

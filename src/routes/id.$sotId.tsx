@@ -79,6 +79,19 @@ function PublicProfilePage() {
     },
   });
 
+  const { data: counts, refetch: refreshCounts } = useQuery({
+    queryKey: ["public-profile-counts", profile?.id],
+    enabled: !!profile,
+    queryFn: async () => {
+      const [followers, following] = await Promise.all([
+        supabase.from("follows").select("id", { count: "exact", head: true }).eq("following_id", profile!.id),
+        supabase.from("follows").select("id", { count: "exact", head: true }).eq("follower_id", profile!.id),
+      ]);
+      if (followers.error || following.error) throw followers.error || following.error;
+      return { followers: followers.count ?? 0, following: following.count ?? 0 };
+    },
+  });
+
   const toggleFollow = async () => {
     if (!user) {
       navigate({ to: "/login" });
@@ -89,12 +102,11 @@ function PublicProfilePage() {
       toast.error("নিজেকে ফলো করা যায় না।");
       return;
     }
-    if (following) {
-      await supabase.from("follows").delete().eq("follower_id", user.id).eq("following_id", profile.id);
-    } else {
-      await supabase.from("follows").insert({ follower_id: user.id, following_id: profile.id });
-    }
-    await refetch();
+    const result = following
+      ? await supabase.from("follows").delete().eq("follower_id", user.id).eq("following_id", profile.id)
+      : await supabase.from("follows").insert({ follower_id: user.id, following_id: profile.id });
+    if (result.error) { toast.error("ফলো আপডেট হয়নি। আবার চেষ্টা করুন।"); return; }
+    await Promise.all([refetch(), refreshCounts()]);
     toast.success(following ? "আনফলো করা হয়েছে" : "ফলো করা হয়েছে");
   };
 
@@ -118,7 +130,7 @@ function PublicProfilePage() {
     );
   }
 
-  const followers = profile.followers_count ?? 0;
+  const followers = counts?.followers ?? profile.followers_count ?? 0;
   const verified = profile.verified || isVerified(followers);
 
   return (
@@ -144,7 +156,7 @@ function PublicProfilePage() {
       <div className="mt-4 flex flex-col items-center px-5">
         <FireRingAvatar src={avatar ?? null} size={120} />
         <div className="mt-3 flex items-center gap-1.5">
-          <h1 className="text-[24px] font-bold">@{profile.username || "sottok"}</h1>
+          <h1 className="text-[24px] font-bold">@{profile.username || profile.sottok_id}</h1>
           {verified && <BadgeCheck className="h-5 w-5 fill-brand text-white" />}
         </div>
         <div className="mt-1 flex items-center gap-2">
@@ -172,7 +184,7 @@ function PublicProfilePage() {
 
         <div className="mt-5 flex w-full items-center rounded-2xl border border-white/10 bg-white/5 py-3">
           {[
-            { n: formatCount(profile.following_count ?? 0), l: "Following" },
+            { n: formatCount(counts?.following ?? profile.following_count ?? 0), l: "Following" },
             { n: formatCount(followers), l: "Followers" },
             { n: formatCount(profile.likes_count ?? 0), l: "Likes" },
           ].map((s, i) => (
