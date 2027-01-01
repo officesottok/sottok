@@ -17,6 +17,7 @@ export type ModalVideo = {
   likes: number;
   comments_count: number;
   views: number;
+  sotId?: string;
 };
 
 export function VideoModal({ video, onClose }: { video: ModalVideo; onClose: () => void }) {
@@ -74,8 +75,12 @@ export function VideoModal({ video, onClose }: { video: ModalVideo; onClose: () 
         <button
           onClick={() => {
             if (!url) return;
-            toast("ডাউনলোড শুরু হয়েছে…");
-            void downloadVideo(url, `sottok-${video.id.slice(0, 8)}`);
+            toast("SOT TOK ও SOT ID-সহ ভিডিও তৈরি হচ্ছে…");
+            void downloadVideo(url, `SOT-TOK-${video.sotId ?? video.id.slice(0, 8)}`, video.sotId).then((result) => {
+              if (result === "watermarked") toast.success("SOT TOK ও SOT ID-সহ ভিডিও ডাউনলোড হয়েছে");
+              else if (result === "original") toast.warning("এই ব্রাউজারে watermark যোগ করা যায়নি; মূল ভিডিও ডাউনলোড হয়েছে");
+              else toast.error("ভিডিও ডাউনলোড হয়নি");
+            });
           }}
           className="flex flex-col items-center gap-1"
           aria-label="ডাউনলোড"

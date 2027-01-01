@@ -199,7 +199,7 @@ function ProfilePage() {
           </div>
         </div>
 
-        {selectedVideo && <VideoModal video={selectedVideo} onClose={() => setSelectedVideo(null)} />}
+        {selectedVideo && <VideoModal video={{ ...selectedVideo, sotId: profile?.sottok_id }} onClose={() => setSelectedVideo(null)} />}
         {/* পেন্সিলের পপআপ - Edit Profile */}
         {showEdit && (
           <div className="fixed inset-0 bg-black/60 flex items-end justify-center z-50" onClick={() => setShowEdit(false)}>

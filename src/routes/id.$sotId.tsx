@@ -232,7 +232,7 @@ function PublicProfilePage() {
           )}
         </div>
       </div>
-      {open && <VideoModal video={open} onClose={() => setOpen(null)} />}
+      {open && <VideoModal video={{ ...open, sotId: profile.sottok_id }} onClose={() => setOpen(null)} />}
       <BottomNav />
     </PhoneShell>
   );
