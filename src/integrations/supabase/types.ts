@@ -98,6 +98,34 @@ export type Database = {
         }
         Relationships: []
       }
+      christmas_contest_registrations: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          email_or_phone: string
+          full_name: string
+          id: string
+          sot_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          email_or_phone: string
+          full_name: string
+          id?: string
+          sot_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          email_or_phone?: string
+          full_name?: string
+          id?: string
+          sot_id?: string | null
+        }
+        Relationships: []
+      }
       coin_transactions: {
         Row: {
           amount: number
@@ -824,6 +852,34 @@ export type Database = {
           plays?: number
           title?: string
           uploaded_by?: string | null
+        }
+        Relationships: []
+      }
+      sot_wallet: {
+        Row: {
+          created_at: string | null
+          dollars: number | null
+          email: string | null
+          id: string
+          user_id: string | null
+          views: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          dollars?: number | null
+          email?: string | null
+          id?: string
+          user_id?: string | null
+          views?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          dollars?: number | null
+          email?: string | null
+          id?: string
+          user_id?: string | null
+          views?: number | null
         }
         Relationships: []
       }
