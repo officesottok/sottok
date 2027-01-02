@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { downloadVideo, fetchFollowingSet, setFollow } from "@/lib/social";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, MessageCircle, Share2, Bookmark, Plus, Music2, Check, Download, X, Camera, Users, Gift } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark, Plus, Music2, Check, Download, X, Camera } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
@@ -17,7 +17,6 @@ export const Route = createFileRoute("/feed")({
 });
 type FeedItem = { id: string; userId?: string; sotId?: string; username: string; caption: string; url: string; sound: string; views: number; likes: number; comments: number };
 const PAGE_SIZE = 6;
-const ADMIN_USER = "somnath___701"; // শুধু তোমার ID তে Catch Card আসবে
 const demoVideos: FeedItem[] = [
   { id: "demo-1", username: "@india_kitchen", caption: "আজকের রেসিপি: ঘরোয়া পনির বাটার মশলা 🔥", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4", sound: "Original sound - SOT TOK Artist", views: 1000000, likes: 4000, comments: 0 },
   { id: "demo-2", username: "@rannaghor", caption: "৫ মিনিটে চিকেন কারি 🍛", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4", sound: "Original sound - SOT TOK Artist", views: 820000, likes: 3200, comments: 0 },
@@ -42,7 +41,23 @@ function useFeed() {
       const [{ data: profiles }, urls] = await Promise.all([supabase.from("profiles").select("id, username, sottok_id").in("id", ids), signBatch(rows.map((v) => v.video_url))]);
       const nameById = new Map((profiles ?? []).map((p) => [p.id, p.username]));
       const sotById = new Map((profiles ?? []).map((p) => [p.id, p.sottok_id]));
-      return rows.map((v) => ({ id: v.id, userId: v.user_id, sotId: sotById.get(v.user_id), username: "@" + (nameById.get(v.user_id) || "sottok"), caption: v.caption, url: urls.get(v.video_url) ?? "", sound: v.sound_name, views: v.views ?? 0, likes: v.likes ?? 0, comments: v.comments_count ?? 0 })).filter((r) => r.url);
+      return rows
+        .map((v) => {
+          const sotId = sotById.get(v.user_id);
+          return {
+            id: v.id,
+            userId: v.user_id,
+            ...(sotId ? { sotId } : {}),
+            username: "@" + (nameById.get(v.user_id) || "sottok"),
+            caption: v.caption,
+            url: urls.get(v.video_url) ?? "",
+            sound: v.sound_name,
+            views: v.views ?? 0,
+            likes: v.likes ?? 0,
+            comments: v.comments_count ?? 0,
+          };
+        })
+        .filter((r) => r.url);
     },
   });
 }
@@ -102,52 +117,11 @@ function FeedPage() {
   const [recTime, setRecTime] = useState(0);
   const [preview, setPreview] = useState("");
   const [cap, setCap] = useState("");
-  const [postTo, setPostTo] = useState<"feed"|"group">("feed");
   const camRef = useRef<HTMLVideoElement>(null);
   const camStyle = `brightness(${1 + beauty/250}) saturate(${1 + beauty/300}) contrast(${1 + teeth/500}) ${camFilter==="B&W" ? "grayscale(1)" : ""} ${camFilter==="Pink" ? "sepia(0.2) hue-rotate(15deg)" : ""} ${camFilter==="Golden" ? "sepia(0.35)" : ""}`;
   const openCam = async () => { if (!user) { toast.error("ক্যামেরার জন্য লগইন করো"); return; } setShowCam(true); setTimeout(async () => { try { const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true }); if (camRef.current) { camRef.current.srcObject = s; await camRef.current.play(); } } catch { toast.error("ক্যামেরা Allow করো"); } }, 300); };
   useEffect(() => { if (!rec) return; const t = setInterval(() => setRecTime((s) => s + 1), 1000); return () => clearInterval(t); }, [rec]);
 
-  // --- NEW: Group + Promo + 600 Coin ---
-  const [showGroup, setShowGroup] = useState(false);
-  const [groups, setGroups] = useState<any[]>([]);
-  const [gMembers, setGMembers] = useState<any[]>([]);
-  const [myGroups, setMyGroups] = useState<string[]>([]);
-  const [gName, setGName] = useState("");
-  const [gBio, setGBio] = useState("");
-  const [promo, setPromo] = useState("");
-  const [hasPromo, setHasPromo] = useState(false);
-  const [coin, setCoin] = useState(100);
-  const [showCatch, setShowCatch] = useState(false);
-  const loadGroups = async () => {
-    const g: any = await supabase.from("groups").select("*").order("created_at", { ascending: false }); if (g.data) setGroups(g.data);
-    const m: any = await supabase.from("group_members").select("*"); if (m.data) { setGMembers(m.data); if (user) setMyGroups(m.data.filter((x: any) => x.user_id === user.id).map((x: any) => x.group_id)); }
-    if (user) { const p: any = await supabase.from("profiles").select("coins").eq("id", user.id).maybeSingle(); if (p.data) setCoin(Number(p.data.coins || 100)); }
-  };
-  useEffect(() => { loadGroups(); }, [user]);
-  // Catch Card - শুধু তোমার ভিডিওতে 5s পর
-  useEffect(() => { const cur = baseItems[activeIndex]; if (cur && cur.username === "@" + ADMIN_USER) { const t = setTimeout(() => setShowCatch(true), 5000); return () => clearTimeout(t); } }, [activeIndex]);
-  const redeemPromo = async () => {
-    if (!promo.trim()) return toast.error("Promo Code বসাও");
-    const r: any = await supabase.from("promo_codes").select("*").eq("code", promo.trim()).eq("is_used", false).maybeSingle();
-    if (!r.data) return toast.error("Code ভুল / আগেই ব্যবহার হয়ে গেছে");
-    await supabase.from("promo_codes").update({ is_used: true, used_by: user?.id }).eq("id", r.data.id);
-    setHasPromo(true); toast.success("✅ Promo ঠিক আছে - এখন ফ্রি তে Group খুলবে!");
-  };
-  const createGroup = async () => {
-    if (!user || !gName.trim()) return toast.error("Group নাম দাও");
-    if (!hasPromo && coin < 600) return toast.error(`Group খুলতে 600 Coin লাগবে, তোমার আছে ${coin} Coin - Promo Code বসাও`);
-    if (!hasPromo) await supabase.from("profiles").update({ coins: coin - 600 }).eq("id", user.id);
-    const r: any = await supabase.from("groups").insert({ name: gName, bio: gBio, owner_id: user.id }).select("*").single();
-    if (r.data) { await supabase.from("group_members").insert({ group_id: r.data.id, user_id: user.id }); toast.success("Group খুলে গেছে 🎉"); setShowGroup(false); loadGroups(); }
-  };
-  const joinGroup = async (gid: string) => {
-    if (!user) return toast.error("লগইন করো");
-    const has = myGroups.includes(gid);
-    if (has) await supabase.from("group_members").delete().eq("group_id", gid).eq("user_id", user.id);
-    else await supabase.from("group_members").insert({ group_id: gid, user_id: user.id });
-    loadGroups(); toast.success(has ? "Group ছেড়ে দিয়েছো" : "Group এ Join হয়ে গেছো ❤️");
-  };
   const uploadPost = async () => {
     if (!user) { toast.error("পোস্ট করতে লগইন করুন"); return; }
     if (!preview) { toast.error("আগে ভিডিও বাছুন"); return; }
@@ -199,16 +173,12 @@ function FeedPage() {
       <div className="fixed left-1/2 top-0 z-40 flex w-full max-w-[420px] -translate-x-1/2 items-center justify-center gap-5 bg-gradient-to-b from-black/55 to-transparent px-3 pb-3 pt-4">
         <button onClick={() => { setTab("following"); setActiveIndex(0); scrollerRef.current?.scrollTo(0, 0); }} className={tab === "following" ? "border-b-2 border-[#ff3084] pb-1 text-[18px] font-extrabold text-white" : "pb-1 text-[18px] font-bold text-white/60"}>Following</button>
         <button onClick={() => { setTab("foryou"); setActiveIndex(0); scrollerRef.current?.scrollTo(0, 0); }} className={tab === "foryou" ? "text-[15px] font-bold text-white" : "text-[15px] text-white/60"}>For You</button>
-        <button onClick={() => setShowGroup(true)} className="text-[15px] text-white/80 flex items-center gap-1"><Users className="h-4 w-4" /> Groups</button>
         <button onClick={openCam} className="text-[15px] font-bold text-white flex items-center gap-1"><Camera className="h-4 w-4" /> Camera</button>
       </div>
       <div ref={scrollerRef} onScroll={onScroll} className="snap-feed no-scrollbar h-screen overflow-y-scroll">
         {isLoading ? <div className="flex h-screen items-center justify-center text-white/50">লোড হচ্ছে…</div> : tab === "following" && items.length === 0 ? <div className="flex h-screen items-center justify-center px-8 text-center text-white/70">এখনও কোনো ফলো করা অ্যাকাউন্টের ভিডিও নেই। For You থেকে কাউকে ফলো করুন।</div> : items.map((item, i) => <VideoCard key={item.id} item={item} active={i === activeIndex} muted={muted} onToggleMute={() => setMuted((m) => !m)} liked={likedIds.has(item.id)} onToggleLike={() => void toggleLike(item.id)} commentCount={Math.max(0, item.comments + (commentDelta[item.id] ?? 0))} onOpenComments={() => setOpenComments(item.id)} followed={!!item.userId && followSet.has(item.userId)} onFollow={() => void toggleFollow(item.userId)} isMe={!!user && item.userId === user.id} rank={i < 3 ? i + 1 : undefined} />)}
       </div>
       {openComments && <CommentsSheet videoId={openComments} open onClose={() => setOpenComments(null)} onCountChange={(delta) => setCommentDelta((d) => ({ ...d, [openComments]: (d[openComments] ?? 0) + delta }))} />}
-
-      {/* 🎁 CATCH CARD - শুধু তোমার ভিডিওতে */}
-      {showCatch && <div onClick={async () => { const code = "SOT-" + Math.floor(10 + Math.random() * 90); await supabase.from("promo_codes").insert({ code, created_by: user?.id }); toast.success(`🎁 তুমি Code পেয়েছো: ${code} - Group এ বসাও`); setShowCatch(false); }} className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-yellow-400 text-black px-5 py-3 rounded-2xl font-black shadow-xl border-2 border-[#FF2E4D] text-center animate-bounce cursor-pointer">🎁 Catch করো! Promo Code জেতো!<br /><span className="text-[12px]">টাচ করলেই Code পাবে</span><button onClick={(e) => { e.stopPropagation(); setShowCatch(false); }} className="absolute -top-2 -right-2 bg-black text-white rounded-full h-6 w-6 text-[12px]">✕</button></div>}
 
       {/* 📸 SOT TOK CAMERA */}
       {showCam && <div className="fixed inset-0 z-50 bg-black text-white flex flex-col">
@@ -221,16 +191,7 @@ function FeedPage() {
       </div>}
 
       {/* ✨ POST */}
-      {showPost && <div className="fixed inset-0 z-[60] bg-white text-black p-4 overflow-y-auto"><div className="flex justify-between"><button onClick={()=>setShowPost(false)}>‹</button><b>New Post ✨</b><button onClick={()=>{ setShowPost(false); setShowCam(false); }}>✕</button></div>{preview && <video src={preview} className="w-full max-w-[280px] aspect-[9/16] object-cover rounded-2xl mx-auto mt-2" style={{ filter: camStyle }} controls />}<textarea value={cap} onChange={(e)=>setCap(e.target.value)} placeholder="Caption লেখো... #SotTok #Love" className="w-full p-3 border-b mt-2" /><div className="flex gap-2 mt-2"><button onClick={()=>setPostTo("feed")} className={`flex-1 py-2 rounded-full font-bold border ${postTo==="feed" ? "bg-black text-white" : "bg-gray-100"}`}>🏠 Feed</button><button onClick={()=>setPostTo("group")} className={`flex-1 py-2 rounded-full font-bold border ${postTo==="group" ? "bg-[#FF2E4D] text-white" : "bg-gray-100"}`}>👥 Group</button></div><button onClick={uploadPost} className="w-full bg-[#FF2E4D] text-white py-3 rounded-full font-bold mt-3">✨ Share - পোস্ট করো</button></div>}
-
-      {/* 👥 GROUP - SOT TOK + Promo + 600 Coin */}
-      {showGroup && <div className="fixed inset-0 z-50 bg-white text-black overflow-y-auto pb-20">
-        <div className="flex justify-between p-3"><b>👥 SOT TOK Groups</b><button onClick={()=>setShowGroup(false)}><X /></button></div>
-        <div className="mx-3 bg-gray-50 rounded-2xl p-3 border space-y-2"><p className="font-bold text-[14px]">+ Create Group</p><p className="text-[12px] text-gray-500">🪙 তোমার Coin: {coin} • Group খুলতে 600 Coin / Promo Code লাগবে</p><input value={gName} onChange={(e)=>setGName(e.target.value)} placeholder="Group নাম" className="w-full bg-white border rounded-full px-4 py-2" /><input value={gBio} onChange={(e)=>setGBio(e.target.value)} placeholder="Group Bio / নিয়ম" className="w-full bg-white border rounded-full px-4 py-2" /><div className="flex gap-2"><input value={promo} onChange={(e)=>setPromo(e.target.value)} placeholder="Promo Code - যেমন SOT-10" className="flex-1 bg-white border rounded-full px-4 py-2" /><button onClick={redeemPromo} className="bg-black text-white px-4 rounded-full text-[12px] font-bold flex items-center gap-1"><Gift className="h-4 w-4" /> Redeem</button></div>{hasPromo && <p className="text-green-600 text-[12px] font-bold">✅ Promo ঠিক আছে - এখন ফ্রি তে খুলবে!</p>}<button onClick={createGroup} className="w-full bg-[#FF2E4D] text-white py-2 rounded-full font-bold">{hasPromo ? "🎉 ফ্রি তে Group খোলো" : "600 Coin দিয়ে Group খোলো"}</button></div>
-        <p className="px-3 mt-3 font-bold text-[14px]">সব Group - {groups.length}টা</p>
-        {groups.map((g:any) => <div key={g.id} className="flex gap-3 p-3 border-b"><img src={g.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(g.name)}&background=FF2E4D&color=fff`} className="h-14 w-14 rounded-full object-cover border-2 border-[#FF2E4D]" alt="" /><div className="flex-1"><p className="font-bold">{g.name} {g.owner_id===user?.id ? "👑" : ""}</p><p className="text-[12px] text-gray-500">{g.bio || "SOT TOK Group"}</p><p className="text-[12px] text-gray-500">👥 {gMembers.filter((x:any)=>x.group_id===g.id).length} Member</p></div><button onClick={()=>joinGroup(g.id)} className="bg-[#FF2E4D] text-white px-4 h-[30px] mt-3 rounded-full text-[12px] font-bold">{myGroups.includes(g.id) ? "✓ Joined" : "+ Join"}</button></div>)}
-        {groups.length===0 && <p className="p-3 text-center text-gray-500 text-[13px]">এখনো Group নাই - তুমি প্রথম Group খোলো ❤️</p>}
-      </div>}
+      {showPost && <div className="fixed inset-0 z-[60] bg-white p-4 text-black"><div className="flex justify-between"><button onClick={() => setShowPost(false)}>‹</button><b>ভিডিও পোস্ট</b><button onClick={() => { setShowPost(false); setShowCam(false); }}>✕</button></div>{preview && <video src={preview} className="mx-auto mt-2 aspect-[9/16] w-full max-w-[280px] rounded-2xl object-cover" style={{ filter: camStyle }} controls />}<textarea value={cap} onChange={(e) => setCap(e.target.value)} placeholder="ক্যাপশন লিখুন" className="mt-2 w-full border-b p-3" /><button onClick={uploadPost} className="mt-3 w-full rounded-full bg-[#FF2E4D] py-3 font-bold text-white">SOT TOK-এ পোস্ট করুন</button></div>}
 
       <BottomNav onCamera={openCam} />
     </div>

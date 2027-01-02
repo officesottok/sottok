@@ -624,6 +624,7 @@ export type Database = {
           bio: string
           birth_date: string | null
           coins: number
+          cover_url: string | null
           created_at: string
           crown_badge: boolean
           followers_count: number
@@ -650,6 +651,7 @@ export type Database = {
           bio?: string
           birth_date?: string | null
           coins?: number
+          cover_url?: string | null
           created_at?: string
           crown_badge?: boolean
           followers_count?: number
@@ -675,6 +677,7 @@ export type Database = {
           bio?: string
           birth_date?: string | null
           coins?: number
+          cover_url?: string | null
           created_at?: string
           crown_badge?: boolean
           followers_count?: number

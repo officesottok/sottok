@@ -29,6 +29,13 @@
       "when": 1796317719474,
       "tag": "0003_public_video_access_and_storage_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798881669989,
+      "tag": "0004_add_profile_cover_url",
+      "breakpoints": true
     }
   ]
 }

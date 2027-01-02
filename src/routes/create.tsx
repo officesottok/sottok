@@ -162,7 +162,7 @@ function CreatePage() {
       return;
     }
     setUploading(true);
-    const mime = blob.type.split(";")[0].toLowerCase();
+    const mime = (blob.type.split(";")[0] ?? "").toLowerCase();
     const ext = mime === "video/mp4" ? "mp4" : mime === "video/quicktime" ? "mov" : mime === "video/ogg" ? "ogv" : mime === "video/3gpp" ? "3gp" : "webm";
     const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
     const { error: upErr } = await supabase.storage
@@ -356,7 +356,7 @@ function CreatePage() {
                 }`}
               />
             </button>
-            <button onClick={() => { const speeds = [1, 1.5, 2, 0.5]; const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length]; setSpeed(next); toast(`Preview speed: ${next}x`); }} aria-label="Preview speed" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10"><span className="text-xs">{speed}x</span></button>
+            <button onClick={() => { const speeds = [1, 1.5, 2, 0.5]; const next = speeds[(speeds.indexOf(speed) + 1) % speeds.length] ?? speed; setSpeed(next); toast(`Preview speed: ${next}x`); }} aria-label="Preview speed" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10"><span className="text-xs">{speed}x</span></button>
           </div>
         </>
       )}

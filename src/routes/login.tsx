@@ -54,10 +54,10 @@ function LoginPage() {
   // নতুন SIGN UP - নাম + Gmail + Password + Confirm -> Gmail এ OTP
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim()) return toast.error("পুরো নাম লিখুন।");
-    if (!email.includes("@")) return toast.error("সঠিক Gmail লিখুন।");
-    if (password.length < 6) return toast.error("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।");
-    if (password !== confirmPassword) return toast.error("দুটো পাসওয়ার্ড মিলছে না।");
+    if (!fullName.trim()) { toast.error("পুরো নাম লিখুন।"); return; }
+    if (!email.includes("@")) { toast.error("সঠিক Gmail লিখুন।"); return; }
+    if (password.length < 6) { toast.error("পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"); return; }
+    if (password !== confirmPassword) { toast.error("দুটো পাসওয়ার্ড মিলছে না।"); return; }
     setLoading(true);
     const { error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
@@ -79,7 +79,7 @@ function LoginPage() {
 
   // OTP দিলেই অ্যাকাউন্ট খুলবে
   const verifyOtp = async () => {
-    if (otp.length < 6) return toast.error("৬ সংখ্যার OTP লিখুন।");
+    if (otp.length < 6) { toast.error("৬ সংখ্যার OTP লিখুন।"); return; }
     setLoading(true);
     const { error } = await supabase.auth.verifyOtp({
       email: email.trim().toLowerCase(),
@@ -87,7 +87,7 @@ function LoginPage() {
       type: "email",
     });
     setLoading(false);
-    if (error) return toast.error("OTP ভুল হয়েছে।");
+    if (error) { toast.error("OTP ভুল হয়েছে।"); return; }
     toast.success("অ্যাকাউন্ট খুলে গেছে!");
     navigate({ to: "/feed" });
   };
@@ -96,7 +96,7 @@ function LoginPage() {
   const sendLoginCode = async (e: React.FormEvent) => {
     e.preventDefault();
     const address = email.trim().toLowerCase();
-    if (!address.includes("@")) return toast.error("সঠিক ইমেল লিখুন।");
+    if (!address.includes("@")) { toast.error("সঠিক ইমেল লিখুন।"); return; }
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOtp({
@@ -114,7 +114,7 @@ function LoginPage() {
 
   const verifyLoginCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(otp)) return toast.error("ছয় সংখ্যার কোড লিখুন।");
+    if (!/^\d{6}$/.test(otp)) { toast.error("ছয় সংখ্যার কোড লিখুন।"); return; }
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.verifyOtp({
@@ -136,7 +136,7 @@ function LoginPage() {
       redirectTo: `${window.location.origin}/login`,
     });
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Gmail এ নতুন Password এর লিংক পাঠিয়ে দিয়েছি।");
   };
 

@@ -7,7 +7,6 @@ import { PhoneShell } from "@/components/PhoneShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { timeAgo } from "@/lib/engagement";
-import { UpdateNoticeComposer } from "@/components/UpdateNoticeComposer";
 import { notifText } from "@/lib/social";
 
 export const Route = createFileRoute("/activity")({
@@ -86,7 +85,6 @@ function ActivityPage() {
         </Link>
       </header>
 
-      <UpdateNoticeComposer />
       <div className="mt-5 flex gap-6 border-b border-white/10 px-4">
         {tabs.map((t) => (
           <button

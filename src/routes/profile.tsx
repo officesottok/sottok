@@ -63,9 +63,9 @@ function ProfilePage() {
 
   if (!user) return <div className="mx-auto max-w-[420px] bg-black text-white min-h-screen flex items-center justify-center p-6 text-center">আগে Login করো ভাই</div>;
 
-  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "SOT TOK User";
+  const displayName = profile?.full_name || user.user_metadata["full_name"] || user.email?.split("@")[0] || "SOT TOK User";
   const displayId = profile?.username || profile?.sottok_id || user?.email?.split("@")[0] || "sottok_user";
-  const displayAvatar = profile?.avatar_url || user?.user_metadata?.avatar_url || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
+  const displayAvatar = profile?.avatar_url || user.user_metadata["avatar_url"] || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200";
   const displayCover = profile?.cover_url || "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800";
   const displayBio = profile?.bio || "নিজের পরিচয় নিজেই তৈরি করো";
   const isMonetized = myViews >= 1000 && myLikes >= 500;

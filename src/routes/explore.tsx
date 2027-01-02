@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/BottomNav";
 import { PhoneShell } from "@/components/PhoneShell";
-import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/explore")({
   head: () => ({
@@ -51,13 +50,7 @@ function ExplorePage() {
   const [active, setActive] = useState("Trending");
   const [query, setQuery] = useState("");
   const { data: creators } = useTopCreators();
-  const { user } = useAuth();
   const [contest, setContest] = useState<"christmas-2026" | "new-year-2027" | null>(null);
-  const [fullName, setFullName] = useState("");
-  const [contact, setContact] = useState("");
-  const [sotId, setSotId] = useState("");
-  const [category, setCategory] = useState("open");
-  const [registering, setRegistering] = useState(false);
 
   const submitSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,39 +119,14 @@ function ExplorePage() {
 
         {contest && (
           <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="contest-title">
-            <form onSubmit={async (e) => {
-              e.preventDefault();
-              if (!user) { toast.error("রেজিস্ট্রেশনের জন্য আগে লগইন করুন"); navigate({ to: "/login" }); return; }
-              if (!fullName.trim() || !contact.trim()) { toast.error("নাম ও যোগাযোগের তথ্য দিন"); return; }
-              setRegistering(true);
-              const { error } = await supabase.from("contest_registrations").insert({
-                user_id: user.id,
-                contest_key: contest,
-                full_name: fullName.trim(),
-                contact: contact.trim(),
-                sottok_id: sotId.trim() || null,
-                category,
-              });
-              setRegistering(false);
-              if (error) {
-                toast.error(error.code === "23505" ? "এই প্রতিযোগিতায় আপনার রেজিস্ট্রেশন আগেই হয়েছে" : "রেজিস্ট্রেশন করা যায়নি। ডেটাবেস মাইগ্রেশন চালু আছে কি না দেখুন।");
-                return;
-              }
-              toast.success("রেজিস্ট্রেশন জমা হয়েছে!");
-              setContest(null); setFullName(""); setContact(""); setSotId(""); setCategory("open");
-            }} className="max-h-[90vh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-3xl bg-white p-5 text-neutral-900 sm:rounded-3xl">
+            <section className="w-full max-w-md space-y-4 rounded-t-3xl bg-white p-5 text-neutral-900 sm:rounded-3xl">
               <div className="flex items-center justify-between">
                 <h2 id="contest-title" className="text-lg font-bold">{contest === "christmas-2026" ? "Christmas Video Contest" : "New Year 2027 Video Contest"}</h2>
                 <button type="button" onClick={() => setContest(null)} aria-label="বন্ধ করুন" className="rounded-full bg-neutral-100 px-3 py-1">✕</button>
               </div>
-              <p className="text-xs text-neutral-500">প্রতিযোগিতায় অংশ নিতে তথ্য দিন। আপনার যোগাযোগের তথ্য শুধু আপনার অ্যাকাউন্ট ও অনুমোদিত অ্যাডমিন ব্যবহারের জন্য রাখা হবে।</p>
-              {!user && <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">রেজিস্ট্রেশনের আগে SOT TOK-এ লগইন করতে হবে।</p>}
-              <label className="block text-xs font-semibold">পুরো নাম<input required value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-sm" placeholder="আপনার নাম" /></label>
-              <label className="block text-xs font-semibold">মোবাইল নম্বর বা ইমেইল<input required value={contact} onChange={(e) => setContact(e.target.value)} className="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-sm" placeholder="যোগাযোগের তথ্য" /></label>
-              <label className="block text-xs font-semibold">SOT ID (ঐচ্ছিক)<input value={sotId} onChange={(e) => setSotId(e.target.value)} className="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-sm" placeholder="আপনার SOT ID" /></label>
-              <label className="block text-xs font-semibold">প্রতিযোগিতার বিভাগ<select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-sm"><option value="open">সবার জন্য</option><option value="dance">ডান্স</option><option value="singing">গান</option><option value="comedy">কমেডি</option><option value="lip-sync">লিপ-সিংক</option></select></label>
-              <button disabled={registering} className="w-full rounded-xl bg-indigo-600 py-3 font-bold text-white disabled:opacity-60">{registering ? "জমা হচ্ছে…" : user ? "রেজিস্ট্রেশন জমা দিন" : "লগইন করে রেজিস্ট্রেশন করুন"}</button>
-            </form>
+              <p className="text-sm text-neutral-600">এই প্রতিযোগিতার নিবন্ধন এখন চালু নেই। ব্যক্তিগত তথ্য জমা নেওয়া হচ্ছে না।</p>
+              <button type="button" onClick={() => setContest(null)} className="w-full rounded-xl bg-indigo-600 py-3 font-bold text-white">বন্ধ করুন</button>
+            </section>
           </div>
         )}
 
